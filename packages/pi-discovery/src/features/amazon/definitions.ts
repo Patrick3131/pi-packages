@@ -1,6 +1,7 @@
 import { Type, type TSchema } from "typebox";
 import {
   AMAZON_MAX_LISTING_ITEMS,
+  AMAZON_MAX_RANKED_CANDIDATES,
   AMAZON_MAX_PAGE,
   AMAZON_MAX_TIMEOUT_MS,
   AMAZON_MIN_PAGE,
@@ -85,6 +86,18 @@ const listingResponseSchema = Type.Object(
     items: Type.Array(listingItemSchema, {
       maxItems: AMAZON_MAX_LISTING_ITEMS,
     }),
+    unrendered_candidates: Type.Optional(
+      Type.Union([
+        Type.Array(
+          Type.Object({
+            asin: Type.String({ pattern: "^[A-Z0-9]{10}$" }),
+            rank_position: Type.Integer({ minimum: 1 }),
+          }),
+          { maxItems: AMAZON_MAX_RANKED_CANDIDATES },
+        ),
+        Type.Null(),
+      ]),
+    ),
     fetched_at: Type.String(),
     cached: Type.Boolean(),
     usage: usageSchema,
@@ -188,6 +201,7 @@ export const amazonNewReleasesDefinition = {
   promptSnippet:
     "amazon_new_releases(node, page): one Amazon New Releases page, no dates",
   promptGuidelines: [
+    "Include unrendered_candidates in sweep diffs. These ASINs have provider ranks and no rendered product details.",
     "Use amazon_new_releases for sweep diffs of new ASINs, not to date a launch: the listing carries no byline and no date.",
     "Each call returns one provider page (pages 1-5); there is no cursor and this client never retries.",
     "usage is per call, so sum decoded/wire bytes and requests across the pages you fetch.",

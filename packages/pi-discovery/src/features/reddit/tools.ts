@@ -136,6 +136,8 @@ function metadata(entry: Data): string {
 
 function preview(data: Data): string {
   const controls = [`Reddit source: ${data.source}`];
+  if (data.index_partial === true)
+    controls.push("Index coverage is incomplete because a search engine was unavailable.");
   if (typeof data.ranked_candidates === "number")
     controls.push(
       `Ranked by score within ${data.ranked_candidates} eligible Reddit relevance candidates.`,
@@ -150,7 +152,7 @@ function preview(data: Data): string {
   const description = (entry: Data, limit: number) =>
     [
       text(entry.title ?? entry.name, 400),
-      text(entry.url, 300),
+      text(entry.evidence_url ?? entry.url, 300),
       metadata(entry),
       text(entry.body ?? entry.snippet ?? entry.description, limit),
     ]

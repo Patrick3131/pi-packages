@@ -135,6 +135,24 @@ test("registered tool round-trips provider defaults, filters, and opaque cursors
     cursor: "opaque+token",
   });
 });
+test("unconfirmed Google continuation preserves the receipt without a retry loop", async (t) => {
+  let nextCursor: string | null = "already-tried";
+  t.mock.method(globalThis, "fetch", async () => Response.json({
+    ...base, mode: "domain", provider: "google_ads_transparency", country: "anywhere",
+    media_type: "all", complete: false, copy_unparsed: 0, next_cursor: nextCursor,
+    truncated: true, truncation: ["cursor_unknown"],
+  }));
+  const params = { platform: "google", domain: "x.com", cursor: "already-tried" } as const;
+  const repeated = await call(params);
+  assert.equal(repeated.data.next_request, undefined);
+  assert.match(repeated.text, /continuation.*unconfirmed|exhaustion.*unconfirmed/i);
+  assert.doesNotMatch(repeated.text, /No ads found|resolved page_id|Next request:/);
+  nextCursor = null;
+  const ended = await call(params);
+  assert.equal(ended.data.next_request, undefined);
+  assert.doesNotMatch(ended.text, /No ads found|resolved page_id/);
+});
+
 test("incompatible selectors fail locally with a correction", async (t) => {
   const fetch = t.mock.method(globalThis, "fetch");
   for (const params of [

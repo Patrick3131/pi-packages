@@ -132,11 +132,22 @@ export function formatAmazonListing(
   const summary =
     `${releases ? "Amazon New Releases" : `Amazon ${relevance ? "relevance" : "newest"}-sorted search`} · ` +
     `${selector} · page ${result.page} · ${result.item_count} items` +
+    (result.unrendered_candidates?.length
+      ? ` · ${plural(result.unrendered_candidates.length, "additional ranked ASIN")}`
+      : "") +
     `${result.cached ? " · cached" : ""}`;
   const lines = [
     summary,
     `Fetched: ${result.fetched_at} · ${transfer(result.usage, result.cached)}`,
   ];
+  if (result.unrendered_candidates?.length) {
+    const ranks = result.unrendered_candidates.map(
+      ({ rank_position, asin }) => `#${rank_position} ${asin}`,
+    );
+    lines.push(`ASINs without rendered cards: ${ranks.join(", ")}.`);
+  } else if (result.unrendered_candidates === null) {
+    lines.push("Ranked candidate coverage is unknown for this page.");
+  }
   if (result.items.length === 0)
     lines.push(
       "No items on this page. A provider-side out-of-range page is an empty listing, not an error, and an empty page is not proof that a category has no new items.",

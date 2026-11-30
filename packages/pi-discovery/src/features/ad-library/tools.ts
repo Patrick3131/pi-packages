@@ -18,6 +18,7 @@ import {
 import {
   searchGoogleAds,
   formatGoogleAds,
+  isUnconfirmedGoogleReplay,
 } from "./platforms/google/client.js";
 import {
   adLibraryDefinition,
@@ -103,8 +104,10 @@ export async function executeAdLibrary(
               body,
             );
     const response = formatted.details;
+    const repeated = platform === "google" && isUnconfirmedGoogleReplay(response, params.cursor);
     const next =
       !response.complete &&
+      !repeated &&
       response.next_cursor &&
       (platform === "google" || !params.domain)
         ? { platform, ...body, cursor: response.next_cursor }
@@ -117,8 +120,10 @@ export async function executeAdLibrary(
     };
     let text = formatted.text;
     if (next) text += "\nNext request: " + JSON.stringify(next);
+    else if (repeated)
+      text += "\nThe same continuation is still unconfirmed. Stop this sweep.";
     else if (response.complete === false)
-      text += params.domain
+      text += platform === "meta" && params.domain
         ? "\nFor more ads, start a new search using the resolved page_id."
         : "\nIncomplete sample. No continuation token is available.";
     return {

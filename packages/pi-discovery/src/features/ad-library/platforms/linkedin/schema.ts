@@ -140,6 +140,7 @@ export const linkedinResponse = Type.Object({
       groups: count,
       ads: count,
       returned: count,
+      unresolved_cards: Type.Optional(count),
       response_sha256: Type.String(),
     }),
   ),

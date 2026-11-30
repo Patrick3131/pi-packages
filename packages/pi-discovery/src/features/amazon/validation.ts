@@ -5,6 +5,7 @@ import {
   AMAZON_KEYWORD,
   AMAZON_MAX_ARRAY_FIELDS,
   AMAZON_MAX_LISTING_ITEMS,
+  AMAZON_MAX_RANKED_CANDIDATES,
   AMAZON_MAX_PAGE,
   AMAZON_MAX_TIMEOUT_MS,
   AMAZON_MAX_TITLE_LENGTH,
@@ -283,9 +284,30 @@ export function parseAmazonListingResponse(
   parseUsage(data.usage);
   if (request.source === "search" && data.keyword === null) return malformed();
   const items = data.items.map(parseListingItem);
-  if (new Set(items.map((item) => item.asin)).size !== items.length)
-    return malformed();
+  const asins = new Set(items.map((item) => item.asin));
+  if (asins.size !== items.length) return malformed();
   if (items.some((item) => item.source !== request.source)) return malformed();
+  const candidates = data.unrendered_candidates;
+  if (candidates !== undefined && candidates !== null) {
+    if (
+      request.source !== "new_releases" ||
+      !Array.isArray(candidates) ||
+      candidates.length > AMAZON_MAX_RANKED_CANDIDATES
+    )
+      return malformed();
+    for (const entry of candidates) {
+      if (
+        !isRecord(entry) ||
+        typeof entry.asin !== "string" ||
+        !AMAZON_ASIN.test(entry.asin) ||
+        asins.has(entry.asin) ||
+        !isCount(entry.rank_position) ||
+        entry.rank_position < 1
+      )
+        return malformed();
+      asins.add(entry.asin);
+    }
+  }
   return { ...data, items } as AmazonListingResponse;
 }
 

@@ -150,6 +150,9 @@ export function formatLinkedInAds(
   lines.push(
     `Complete: ${result.complete}. Partial: ${result.partial}. Dropped: ${result.dropped}.`,
   );
+  const unresolved = result.pages.reduce((sum, page) => sum + (page.unresolved_cards ?? 0), 0);
+  if (unresolved)
+    lines.push(`Cards with unresolved ad IDs: ${unresolved}.`);
   if (result.truncated)
     lines.push(`Truncated: ${result.truncation.join(", ")}.`);
   if (showCursor && result.next_cursor)

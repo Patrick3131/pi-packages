@@ -51,6 +51,7 @@ use payer/account-owner filters. Set `include_transparency` to request available
 impression ranges and targeting. Limits below 24 are raised to one LinkedIn
 page and disclosed. Pass `next_cursor` with the original selector and filters
 to continue. The structured result retains every returned ad and page receipt.
+The preview discloses cards whose identity could not be recovered.
 Node consumers import `searchLinkedInAds` from `@patrick3131/pi-packages/research`.
 
 ### Google
@@ -63,6 +64,8 @@ Google Ads Transparency shares the same tool: supply exactly one of `domain`
 Unknown advertisers report zero ads, never 404. `total_ad_count` is Google's
 declared total — advisory only; completion is token-driven, so stop when
 `complete` is true or no `next_request` is supplied.
+A Google continuation that returns the same unresolved cursor keeps the result
+incomplete. Pi leaves the token available for manual recovery.
 
 Ads whose variants carry a preview URL also expose `ad_copy` — `headline`,
 `description`, `display_url` (Google's _visible_ URL, never a click-through
@@ -348,6 +351,10 @@ Product responses add `brand`, `manufacturer`, `seller_name`, `sold_by_amazon`,
 `variation_count`, `category_path`, `best_sellers_rank`, `bullet_points`,
 `has_brand_store`, `has_video`, `subscription_available` and `warnings`.
 
+On New Releases, `unrendered_candidates` supplies ranked ASINs discovered
+alongside the populated cards. The preview distinguishes the two groups and the
+structured response keeps the full candidate list when the service supplies it.
+
 Two caveats belong to the data, not the transport. New Releases has no byline or
 date: `brand` is usually null and no launch date is present, so diff successive
 sweeps for new ASINs instead of dating a launch from the listing. Newest-sorted
@@ -397,5 +404,7 @@ Other sorts use Reddit ordering. An excluded page can still have a cursor.
 Post previews show available dates, scores, and comment counts. Indexed dates
 and source engines are labeled separately. SearXNG positions describe its
 returned order.
+For indexed snippets, Pi displays the matching comment or post permalink.
+When an index engine failed, the preview flags incomplete coverage.
 
 For one known LinkedIn ad, use `ad_library` with `{"platform":"linkedin","ad_id":"1350063876"}`. The structured result contains `response.ad`. A failed continuation can return `next_request` for manual retry with the same filters and token.

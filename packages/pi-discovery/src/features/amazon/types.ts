@@ -52,6 +52,7 @@ export const AMAZON_MAX_TIMEOUT_MS = 60000;
 export const AMAZON_DEFAULT_TIMEOUT_MS = 30000;
 /** One listing page is capped well above the observed 60 items. */
 export const AMAZON_MAX_LISTING_ITEMS = 120;
+export const AMAZON_MAX_RANKED_CANDIDATES = 120;
 export const AMAZON_MAX_URL_LENGTH = 2048;
 export const AMAZON_MAX_TITLE_LENGTH = 2000;
 export const AMAZON_MAX_ARRAY_FIELDS = 200;
@@ -107,6 +108,8 @@ export interface AmazonListingResponse {
   page: number;
   item_count: number;
   items: AmazonListingItem[];
+  /** New Releases only. Null when ranked grid metadata is missing or unusable. */
+  unrendered_candidates?: { asin: string; rank_position: number }[] | null;
   fetched_at: string;
   cached: boolean;
   usage: AmazonDataUsage;

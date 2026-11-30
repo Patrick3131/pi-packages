@@ -511,6 +511,50 @@ test("success bodies must satisfy the amazon.v1 wire contract", async () => {
   );
 });
 
+test("New Releases separates ranked ASIN candidates from rendered items", () => {
+  const request = { source: "new_releases", page: 1 } as const;
+  const candidate = { asin: "B0TEST0123", rank_position: 31 };
+  const response = {
+    ...newReleasesResponse,
+    unrendered_candidates: [candidate],
+  };
+  const listing = parseAmazonListingResponse(response, request);
+  assert.equal(listing.item_count, newReleasesResponse.items.length);
+  const formatted = formatAmazonListing(listing);
+  assert.match(formatted.text, /1 additional ranked ASIN/);
+  assert.match(formatted.text, /#31 B0TEST0123/);
+  assert.deepEqual(formatted.details.response?.unrendered_candidates, [
+    candidate,
+  ]);
+  for (const candidates of [
+    [{ ...candidate, rank_position: 0 }],
+    [candidate, candidate],
+    [{ ...candidate, asin: newReleasesResponse.items[0].asin }],
+    Array.from({ length: 121 }, (_, i) => ({
+      asin: String(i).padStart(10, "0"),
+      rank_position: i + 1,
+    })),
+  ]) {
+    assert.throws(
+      () =>
+        parseAmazonListingResponse(
+          { ...response, unrendered_candidates: candidates },
+          request,
+        ),
+      malformed,
+    );
+  }
+  assert.doesNotThrow(() =>
+    parseAmazonListingResponse(newReleasesResponse, request),
+  );
+  assert.doesNotThrow(() =>
+    parseAmazonListingResponse(
+      { ...response, unrendered_candidates: null },
+      request,
+    ),
+  );
+});
+
 test("unknown additive fields survive parsing and cache hits report zero usage", () => {
   const additive = {
     ...newReleasesResponse,

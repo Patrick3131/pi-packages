@@ -77,6 +77,16 @@ test("Pi waits past the default LinkedIn search deadline and honors explicit bud
   assert.deepEqual(timers, [190000, 70000]);
 });
 
+test("LinkedIn reports cards whose identity could not be resolved", async () => {
+  const receipt = { page: 1, http_status: 200, groups: 2, ads: 1, returned: 1,
+    response_sha256: "0".repeat(64), unresolved_cards: 1 };
+  const parsed = await searchLinkedInAds({ keyword: "cloud", max_ads: 5 }, {
+    fetch: async () => Response.json({ ...result, pages: [receipt] }),
+  });
+  assert.equal(parsed.pages[0].unresolved_cards, 1);
+  assert.match(formatLinkedInAds(parsed).text, /unresolved.*1|1.*unresolved/i);
+});
+
 test("LinkedIn rejects crossed providers, invalid selectors and mismatched caps", async () => {
   const fetch = async () => Response.json(result);
   for (const params of [

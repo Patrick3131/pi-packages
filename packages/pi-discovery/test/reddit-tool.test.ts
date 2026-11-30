@@ -86,6 +86,7 @@ test("Reddit previews show available metadata and keep pagination visible", asyn
     {
       ...page,
       source: "web_index",
+      index_partial: true,
       next_cursor: "keep-before-cutoff",
       subreddits: Array.from({ length: 8 }, () => ({
         name: "espresso",
@@ -95,6 +96,7 @@ test("Reddit previews show available metadata and keep pagination visible", asyn
             ...post,
             title: "long ".repeat(100),
             url: "https://www.reddit.com/" + "x".repeat(300),
+            evidence_url: "https://www.reddit.com/r/espresso/comments/abc/_/def/",
             created_utc: null,
             score: null,
             comment_count: null,
@@ -130,6 +132,8 @@ test("Reddit previews show available metadata and keep pagination visible", asyn
   assert.match(results[2], /0 posts on this page/);
   assert.match(results[2], /Next cursor: continue-opaque/);
   assert.match(results[3], /Next cursor: keep-before-cutoff/);
+  assert.match(results[3], /incomplete/i);
+  assert.match(results[3], /comments\/abc\/_\/def\//);
   assert.match(
     results[3],
     /Index date 2026-02-02 · Source engines: brave, duckduckgo/,

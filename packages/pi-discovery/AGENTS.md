@@ -111,3 +111,7 @@ a caption URL or provider prose.
 The default-active `reddit` tool covers four on-demand read actions. Use Discovery only,
 preserve source and canonical citation URLs, and keep the full returned data in
 structured output. Show server rate limits without retrying.
+
+For indexed Reddit snippets, prefer the supplied evidence permalink. On Amazon
+New Releases, keep ranked ASINs without rendered cards separate from populated
+items and accept older responses that omit candidate coverage.

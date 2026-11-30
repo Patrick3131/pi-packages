@@ -134,6 +134,13 @@ function transparencyUrl(result: GoogleAdsResult): string {
   return `https://adstransparency.google.com/?${key}=${encodeURIComponent(result.query)}&region=${encodeURIComponent(result.country)}`;
 }
 
+export function isUnconfirmedGoogleReplay(
+  result: { next_cursor?: string | null; truncation: readonly string[] },
+  cursor?: string,
+): boolean {
+  return !!cursor && result.next_cursor === cursor && result.truncation.includes("cursor_unknown");
+}
+
 /** Model-visible evidence is bounded; programmatic structured output keeps all data. */
 export function formatGoogleAds(
   result: GoogleAdsResult,
@@ -168,7 +175,9 @@ export function formatGoogleAds(
   );
   if (result.truncated)
     lines.push(`Truncated: ${result.truncation.join(", ")}.`);
-  if (showCursor && !result.complete && result.next_cursor)
+  if (showCursor && isUnconfirmedGoogleReplay(result, params?.cursor))
+    lines.push("The same continuation is still unconfirmed. Stop this sweep.");
+  else if (showCursor && !result.complete && result.next_cursor)
     lines.push(
       `Next: pass cursor="${result.next_cursor}" with the same selector to continue; stop when complete is true.`,
     );
@@ -177,9 +186,11 @@ export function formatGoogleAds(
       "Incomplete sample. No continuation token is available; restart later or widen media_type.",
     );
   if (!result.ads.length)
-    lines.push(
-      "No ads found. Google reports zero ads for unknown advertisers — verify the domain or advertiser_id.",
-    );
+    lines.push(result.complete && !params?.cursor
+      ? "No ads found. Google reports zero ads for unknown advertisers — verify the domain or advertiser_id."
+      : result.complete
+        ? "This continuation returned no further ads."
+        : "This page returned no ads. Exhaustion remains unconfirmed.");
   let text = lines.join("\n");
   let shown = 0;
   for (const ad of result.ads.slice(0, 5)) {
