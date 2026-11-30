@@ -105,4 +105,4 @@ DeepSeek Fetch is an optional Markdown retry for one public URL, explicitly sele
 
 Host imports use `@earendil-works/pi-coding-agent` and `typebox`; both are host-provided peers, never runtime dependencies.
 
-Harness-neutral execution/read cores must not import Coding Agent or TUI runtime. Keep host tool schemas/registration in the existing adapters; the root Git research export reuses the cores. Fixed delivery caps remain 50 KiB/2000 lines.
+Harness-neutral execution/read cores must not import Coding Agent or TUI runtime. Keep host tool schemas/registration in the existing adapters; the root Melon Data export reuses the cores. Fixed delivery caps remain 50 KiB/2000 lines.

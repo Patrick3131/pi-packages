@@ -1,11 +1,12 @@
 # pi-packages
 
-A monorepo of [Pi](https://github.com/earendil-works/pi) extensions distributed as a Git package.
+This repository contains [Pi](https://github.com/earendil-works/pi) extensions and the [Melon Data SDK](#melon-data-for-node-applications) for Node applications.
 
 ## Packages
 
 | Package                                     | Description                                                                                                                    | Distribution   |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| [melon-data](./packages/melon-data)          | Discovery and crawl clients for applications that use Node.js                                                                  | npm SDK        |
 | [pi-crawl4ai](./packages/pi-crawl4ai)       | Remote browser crawling, file-first reads, BM25 and optional Trafilatura/agents; server-managed egress                         | Git package    |
 | [pi-work](./packages/pi-work)               | Detailed planning, optional parallel sliced implementation/integration, safe work-note cleanup, scaffold, and `/work` wizard   | Git package    |
 | [pi-delegation](./packages/pi-delegation)   | Standing delegation policy, injected only in sessions that can delegate                                                        | Git package    |
@@ -247,6 +248,7 @@ no installed config/packages. Successful task cleanup removes its task logs.
 ```
 pi-packages/
 ├── packages/
+│   ├── melon-data/        # Standalone Node SDK packaging
 │   ├── pi-crawl4ai/       # Remote crawling, crawl_read sessions, research cores
 │   ├── pi-work/           # Docs-as-work skills, scaffold, /work wizard
 │   ├── pi-delegation/     # Standing delegation policy prompt
@@ -256,7 +258,7 @@ pi-packages/
 │   └── [future packages]/
 ├── paseo-melon/           # Paseo workspace panel (installed with `paseo plugin add`)
 ├── configs/global/        # Restore snapshot for ~/.pi/agent
-├── scripts/               # pi-sync deployment, prepare-research, capability smoke
+├── scripts/               # pi-sync deployment, SDK preparation, capability smoke
 ├── package.json           # Workspace root
 ├── AGENTS.md              # Working agreements
 ├── CONTEXT.md             # Architecture
@@ -267,29 +269,33 @@ pi-packages/
 
 MIT
 
-## Research clients for other harnesses
+## Melon Data for Node applications
 
-The root package exposes the harness-neutral research clients `searchSearxng`, `executeCrawl`, `executeCrawlRead` and `executeCrawlInteract`, their input/config types and shared evidence schemas. Git consumers import `pi-packages/research`; registry consumers import `@patrick3131/pi-packages/research`. Supply explicit provider env/config, cancellation and a private assignment cwd. Operator acquisition/interaction requires the matching client capability flags and server routes; see [pi-crawl4ai setup](packages/pi-crawl4ai/README.md#configure-the-service-and-register-tools). Coding Agent tools use the same cores. The bundle has only Node built-in imports; no Coding Agent or TUI runtime is loaded. Build with `npm run build:research`. No local-machine source imports are required.
+Melon Data exposes the same discovery and crawling functions, types, tool descriptors and evidence schemas used by the Pi extensions. Choose the import path for your distribution:
+
+| Consumer | First release using this name | Import from |
+| --- | --- | --- |
+| Node application using the standalone SDK on npmjs.org | SDK 0.1.0 | `@melonlabs/melon-data` |
+| Node application using the toolkit from GitHub Packages | Toolkit 0.5.0 | `@patrick3131/pi-packages/melon-data` |
+| Node application using the Git dependency installed under the name `pi-packages` | Toolkit v0.5.0 | `pi-packages/melon-data` |
+
+After the SDK release, install it with `npm install @melonlabs/melon-data`. A public npm install and a plain Node import require no registry login or live service credentials. To run operations such as `adsForAdvertiser` or `executeCrawl`, supply access to the relevant Discovery or Crawl4AI service. Inject the caller's configuration, cancellation signal and private working directory as appropriate. Browser acquisition and interaction require a compatible service with those capabilities enabled. [SDK usage](packages/melon-data/README.md) · [Crawl4AI configuration](packages/pi-crawl4ai/README.md#configure-the-service-and-register-tools)
+
+### Migrate from the research entry
+
+Toolkit 0.5.0 replaces `@patrick3131/pi-packages/research` with `@patrick3131/pi-packages/melon-data`. For the Git alias, replace `pi-packages/research` with `pi-packages/melon-data`. Update the dependency pin, lockfile, and all value and type imports together. Function names, tool names, and signatures carry over. Consumers using the public SDK can import those symbols directly from `@melonlabs/melon-data`.
 
 ## Versioned npm releases
 
-The root toolkit is also published as `@patrick3131/pi-packages` to GitHub Packages.
-Tagged `v<package version>` releases run package tests/typechecks and publish with
-Actions' scoped `GITHUB_TOKEN`. Registry visibility is public; source repository
-visibility is unchanged. Research consumers pin an exact version and import
-`@patrick3131/pi-packages/research`; the compiled export needs no consumer build.
-GitHub npm downloads require authentication even for public packages. Configure
-`@patrick3131:registry=https://npm.pkg.github.com`, and inject its read credential
-only during installation. Local registry installs need authenticated read access;
-never commit a token or bake it into an image.
+The toolkit and standalone SDK have independent versions and release tags. Check a package’s release status at its registry before updating a consumer pin.
 
-Existing Pi installations may continue using `git:github.com/Patrick3131/pi-packages`
-with their current extension filters. No registry token or settings change is
-required for that path. A future npm switch should replace the Git entry rather
-than load both copies. Pi supplies host imports to extensions; research-only consumers
-do not install a second Coding Agent runtime.
+| Tag | Distribution | Installation access |
+| --- | --- | --- |
+| `v<toolkit-version>` | `@patrick3131/pi-packages` on GitHub Packages | Configure the `@patrick3131` scope for `https://npm.pkg.github.com` and provide an install-time registry credential. |
+| `melon-data-v<sdk-version>` | `@melonlabs/melon-data` on npmjs.org | Public downloads. Configure live service access separately. |
 
-GitHub npm metadata does not retain `peerDependenciesMeta` on this registry, so
-the root intentionally declares no optional host peers. Keep host peer declarations
-in the extension workspaces; adding them at the root would install a second Pi
-runtime into research-only consumers.
+Configure npm trusted publishing for `@melonlabs/melon-data` with repository `Patrick3131/pi-packages` and workflow filename `publish-melon-data.yml`. If the first release needs a bootstrap credential, use a scope-limited `MELON_DATA_NPM_TOKEN` Actions secret for that publish step. The toolkit workflow uses its GitHub `GITHUB_TOKEN`.
+
+Build the shared client locally with `npm run build:melon-data`. Both registry tarballs include compiled ESM and TypeScript declarations. The Git dependency’s prepare step builds the client when dev dependencies are installed. Pi's production Git install can load the extension sources with dev dependencies omitted. Existing Pi installations can keep using `git:github.com/Patrick3131/pi-packages` with their extension filters.
+
+Pi supplies host imports to its extensions. Host peer declarations belong in the extension workspaces so that Node-only consumers can install the SDK or toolkit without pulling in the Coding Agent runtime.

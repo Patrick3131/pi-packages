@@ -1,0 +1,25 @@
+# Melon Data
+
+Use Melon Data from Node.js to discover ads, search the web, retrieve public post and product data, or crawl pages. Node.js 22.19 or later is required.
+
+```sh
+npm install @melonlabs/melon-data
+```
+
+Installation and imports need no API credentials. Live requests require access to the selected service. For Meta ad discovery, set `DISCOVERY_BASE_URL` to your reachable Discovery service origin.
+
+```js
+import { adsForAdvertiser } from "@melonlabs/melon-data";
+
+const result = await adsForAdvertiser(
+  { domain: "example.com", max_ads: 10 },
+  { env: process.env, signal: AbortSignal.timeout(30_000) },
+);
+
+console.log(result.ads.map(ad => ad.archive_id));
+console.log({ partial: result.partial, truncation: result.truncation });
+```
+
+Crawl clients accept a Crawl4AI service configuration, a private working directory for evidence, and a cancellation signal. Service reachability, authentication and optional capabilities depend on your deployment. [Discovery configuration and clients](https://github.com/Patrick3131/pi-packages/tree/production/packages/pi-discovery) · [Crawler configuration and evidence](https://github.com/Patrick3131/pi-packages/tree/production/packages/pi-crawl4ai)
+
+Pi users can install the Pi toolkit to load tools such as `ad_library`, `crawl` and `crawl_read`. Toolkit 0.5.0 exposes the same clients as `@patrick3131/pi-packages/melon-data`. [Pi toolkit](https://github.com/Patrick3131/pi-packages)

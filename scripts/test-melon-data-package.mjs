@@ -1,0 +1,80 @@
+// Exercise the shipped files outside the workspace so npm symlinks cannot hide missing dependencies.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const temp = mkdtempSync(join(tmpdir(), "melon-data-package-"));
+
+function pack(directory) {
+  const report = execFileSync("npm", [
+    "pack", "--ignore-scripts", "--json", "--pack-destination", temp,
+  ], { cwd: directory, encoding: "utf8" });
+  const [artifact] = JSON.parse(report);
+  return join(temp, artifact.filename);
+}
+
+try {
+  execFileSync("npm", ["run", "build:melon-data"], { cwd: root, stdio: "inherit" });
+  const toolkit = pack(root);
+  const sdk = pack(join(root, "packages", "melon-data"));
+  const app = join(temp, "app");
+  const agent = join(temp, "example-agent");
+  mkdirSync(app);
+  mkdirSync(agent);
+  writeFileSync(join(agent, "package.json"), JSON.stringify({
+    name: "example-agent", version: "1.0.0", type: "module", exports: "./index.js",
+    dependencies: { "@melonlabs/melon-data": "file:" + sdk },
+  }));
+  writeFileSync(join(agent, "index.js"), 'export { executeCrawl } from "@melonlabs/melon-data";');
+  writeFileSync(join(app, "package.json"), JSON.stringify({
+    private: true, type: "module", dependencies: {
+      "example-agent": "file:" + pack(agent),
+      "@patrick3131/pi-packages": "file:" + toolkit,
+      "pi-packages": "file:" + toolkit,
+    },
+  }));
+  execFileSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund"], {
+    cwd: app, stdio: "inherit",
+  });
+  writeFileSync(join(app, "check.mts"), `
+import assert from "node:assert/strict";
+import * as sdk from "@melonlabs/melon-data";
+import * as scoped from "@patrick3131/pi-packages/melon-data";
+import * as gitAlias from "pi-packages/melon-data";
+const input: sdk.AdLibraryParams = { domain: "example.org" };
+const compatible: scoped.AdLibraryParams = input;
+assert.equal(compatible.domain, "example.org");
+assert.deepEqual(Object.keys(scoped), Object.keys(sdk));
+assert.deepEqual(Object.keys(gitAlias), Object.keys(sdk));
+assert.equal(typeof sdk.executeCrawl, "function");
+assert.equal(typeof sdk.adsForAdvertiser, "function");
+const result = await sdk.searchSearxng({ query: "test" }, {
+  env: { SEARXNG_URL: "https://fixture.invalid" },
+  fetchImpl: async (url) => {
+    assert.equal(new URL(String(url)).hostname, "fixture.invalid");
+    return Response.json({ results: [{ title: "Test", url: "https://example.org" }] });
+  },
+});
+assert.match(result.text, /example\\.org/);
+`);
+  execFileSync(process.execPath, [
+    join(root, "node_modules/typescript/bin/tsc"), "--strict", "--target", "es2022",
+    "--module", "nodenext", "--moduleResolution", "nodenext", "check.mts",
+  ], { cwd: app, stdio: "inherit" });
+  execFileSync(process.execPath, ["check.mjs"], { cwd: app, stdio: "inherit" });
+  const result = execFileSync(process.execPath, ["--input-type=module", "-e", `
+    import assert from "node:assert/strict";
+    import { executeCrawl } from "example-agent";
+    assert.equal(typeof executeCrawl, "function");
+    await assert.rejects(import("@patrick3131/pi-packages/research"), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
+    console.log("ok");
+  `], { cwd: app, encoding: "utf8" });
+  assert.equal(result.trim(), "ok");
+  console.log("Melon Data packed consumer checks passed.");
+} finally {
+  rmSync(temp, { recursive: true, force: true });
+}

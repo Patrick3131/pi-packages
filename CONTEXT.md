@@ -10,13 +10,14 @@ canonical_for: System architecture and package relationships
 
 ## System Overview
 
-pi-packages is a monorepo of Pi extensions distributed through one repository Git package. Each package registers tools and capabilities for the Pi coding agent; the Paseo plugin is installed separately with `paseo plugin add`.
+pi-packages is a monorepo of Pi extensions distributed through one repository Git package. Extension workspaces register tools and capabilities for the Pi coding agent. The melon-data workspace packages the Node client. The Paseo plugin is installed separately with `paseo plugin add`.
 
 ## Architecture
 
 ```
 pi-packages/
 ├── packages/
+│   ├── melon-data/        # Standalone SDK packaging
 │   ├── pi-crawl4ai/       # Remote crawling, crawl_read sessions, research cores
 │   ├── pi-work/           # Docs-as-work skills, scaffold, /work wizard
 │   ├── pi-delegation/     # Standing delegation policy prompt
@@ -26,7 +27,7 @@ pi-packages/
 │   └── [future packages]/
 ├── paseo-melon/           # Paseo workspace panel for Melon worktrees and previews
 ├── configs/global/        # Restore snapshot, native MCP call policy, worktree hook
-├── scripts/               # pi-sync deployment, prepare-research, capability smoke
+├── scripts/               # pi-sync deployment, SDK preparation, capability smoke
 ├── package.json           # Workspace root
 ├── AGENTS.md              # Working agreements
 └── CONTEXT.md             # This file
@@ -69,12 +70,6 @@ extension should be loaded.
 - pi-toolkit: `packages/pi-toolkit/CONTEXT.md`
 - Future packages: `packages/<name>/CONTEXT.md`
 
-## Harness-neutral research consumers
+## Melon Data clients
 
-The root Git package exports `pi-packages/research` (`@patrick3131/pi-packages/research`
-from GitHub Packages): a Node-only bundle of SearXNG search, Crawl4AI execution
-and progressive artifact reading that shares its cores with the Coding Agent
-tools and stays free of Coding Agent/TUI runtime imports. Consumers supply
-config, cancellation and a private cwd; `prepare` builds the bundle only when
-dev dependencies are present. See the root README for the registry and peer
-contract details.
+The standalone SDK (`@melonlabs/melon-data`) and toolkit subpath (`@patrick3131/pi-packages/melon-data`, or `pi-packages/melon-data` for the Git alias) expose the same Node ESM client and TypeScript declarations. Pi tool adapters share the discovery and crawl cores. Applications supply service access, cancellation and a private working directory where required. Installing the standalone SDK on public npm is independent of GitHub Packages authentication. See the [release and migration guide](README.md#melon-data-for-node-applications).

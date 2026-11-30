@@ -52,7 +52,7 @@ impression ranges and targeting. Limits below 24 are raised to one LinkedIn
 page and disclosed. Pass `next_cursor` with the original selector and filters
 to continue. The structured result retains every returned ad and page receipt.
 The preview discloses cards whose identity could not be recovered.
-Node consumers import `searchLinkedInAds` from `@patrick3131/pi-packages/research`.
+Node consumers import `searchLinkedInAds` from `@melonlabs/melon-data`.
 
 ### Google
 
@@ -75,7 +75,7 @@ counter: growth without a known cause means overlay drift, not silently missing
 copy. Image ads carry sanitized variant image URLs with dimensions; raw HTML
 and media bytes are never fetched.
 
-Node consumers import `searchGoogleAds` from `@patrick3131/pi-packages/research`.
+Node consumers import `searchGoogleAds` from `@melonlabs/melon-data`.
 ## Model tool
 
 web_answer accepts query (trimmed 1–8000 chars), instructions (max 4000),
@@ -101,12 +101,14 @@ caller cancellation remains AbortError.
 
 ## Harness-neutral export
 
+Use the standalone SDK from version 0.1.0, or import the same functions from the toolkit’s `/melon-data` subpath starting at version 0.5.0. [Release and installation guide](../../README.md#melon-data-for-node-applications)
+
 ```ts
 import {
   askWeb,
   formatWebAnswer,
   WebAnswerClientError,
-} from "@patrick3131/pi-packages/research";
+} from "@melonlabs/melon-data";
 const started = Date.now();
 const answer = await askWeb(
   { query: "Find the Python documentation" },

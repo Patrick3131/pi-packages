@@ -22,7 +22,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run typecheck
-      - run: npm run build:research
+      - run: npm run build:melon-data
+      - run: npm run test:melon-data-package
       - run: npm pack --dry-run
       - run: npm publish
         env:

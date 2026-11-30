@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { performance } from "node:perf_hooks";
-import { executeCrawl, executeCrawlInteract } from "../dist/research.mjs";
+import { executeCrawl, executeCrawlInteract } from "@patrick3131/pi-packages/melon-data";
 
 const [page, article, roster, pdf] = process.argv.slice(2);
 if (![page, article, roster, pdf].every(Boolean) || !process.env.CRAWL4AI_BASE_URL || !process.env.CRAWL4AI_API_TOKEN) throw new Error("Usage: CRAWL4AI_BASE_URL=... CRAWL4AI_API_TOKEN=... node scripts/crawl-capability-smoke.mjs PAGE ARTICLE ROSTER PDF; explicit operator fixture/service required");

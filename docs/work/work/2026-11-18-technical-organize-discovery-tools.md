@@ -7,6 +7,8 @@ canonical_ref: none
 
 # Organize discovery tools by capability
 
+The later [Melon Data migration](2026-11-30-technical-melon-data-package.md) supersedes this work item’s `/research` naming and build instructions.
+
 ## Type
 
 technical

@@ -14,7 +14,7 @@ A [Pi](https://github.com/earendil-works/pi) extension using the existing remote
 pi install git:github.com/Patrick3131/pi-packages
 ```
 
-The install uses the **pi-packages root distribution**. Its versioned npm name is `@patrick3131/pi-packages`; `pi-crawl4ai` is the component name. Git installation remains supported and needs no GitHub npm registry credential. See the [root release guidance](../../README.md#versioned-npm-releases) for registry consumers.
+The install uses the **pi-packages root distribution**. Its versioned npm name is `@patrick3131/pi-packages`; `pi-crawl4ai` is the component name. Git installation remains supported and needs no GitHub npm registry credential. For a Node application, use the standalone `@melonlabs/melon-data` SDK from version 0.1.0 or the toolkit’s `/melon-data` entry from version 0.5.0. [Release and installation guide](../../README.md#melon-data-for-node-applications)
 
 The root Git manifest loads this extension and the other repository resources. To load only the crawling extension, narrow the normal Pi resources in `settings.json`:
 
@@ -252,7 +252,7 @@ unknown unless the service supplies them.
 
 ### Explicit service smoke
 
-After building the research bundle, an explicit fixture/deployment smoke records
+After running `npm run build:melon-data` at the repository root, an explicit fixture/deployment smoke records
 completeness, latency, call counts and model-visible characters:
 
 ```sh
@@ -364,7 +364,7 @@ Actual deep/filter success, an authorized child launch and interactive smoke rem
 
 Ordinary Markdown defaults to `raw_markdown`; set `preferFitMarkdown:true` only when a main-content view is intended. Ordinary text uses parse5 to retain card/list text without executing scripts. `includeLinks:true` retains useful targets without Python. Existing `pages[].file` remains the requested view, including filtered/article output.
 
-Saved HTML acquisitions additionally retain `rawHtmlFile` and `originalMarkdownFile` as separate originals; `sourceFile` still denotes the pre-BM25 view. Each page has additive `evidence` with a distinct acquisition identity, timestamp, HTTP status/content type, usability reasons, cache status and optional `cachedAt` (null when unknown), and hashed view references. `cachedAt` is the service-supplied cache time, separate from acquisition time; a hit does not establish freshness. `details.evidence` is version 1 and its exported TypeBox schema is `CrawlEvidenceSchema`; this is shared by Coding Agent and `pi-packages/research`. Acquisition success does not imply useful evidence: known HTTP failures and empty content are diagnosed separately. Compact resource counts are metadata, not automatic article supplementation.
+Saved HTML acquisitions additionally retain `rawHtmlFile` and `originalMarkdownFile` as separate originals; `sourceFile` still denotes the pre-BM25 view. Each page has additive `evidence` with a distinct acquisition identity, timestamp, HTTP status/content type, usability reasons, cache status and optional `cachedAt` (null when unknown), and hashed view references. `cachedAt` is the service-supplied cache time, separate from acquisition time; a hit does not establish freshness. `details.evidence` is version 1 and its exported TypeBox schema is `CrawlEvidenceSchema`; this is shared by Coding Agent and `pi-packages/melon-data`. Acquisition success does not imply useful evidence: known HTTP failures and empty content are diagnosed separately. Compact resource counts are metadata, not automatic article supplementation.
 
 `crawl_read` retains legacy modes and adds exact UTF-16 ranges, omitted-content information and revision-bound `nextCall` objects. On large minified documents, query reads center on actual matches. Pass the returned next call unchanged: the exact file hash and view identity prevent a changed artifact from silently becoming another source. `ReadEvidenceSchema` describes `details.evidence`; an outline alone has no source-text ranges. Legacy manifests remain readable with unknown original provenance rather than fabricated archives.
 

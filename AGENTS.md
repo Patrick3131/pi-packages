@@ -14,6 +14,7 @@ Root guidance for the pi-packages monorepo. Contains Pi extensions distributed t
 
 ## Scope
 
+- `packages/melon-data` - Public Node SDK built from the same client entry as the toolkit
 - `packages/pi-crawl4ai` - Web crawling extension with crawl4ai
 - `packages/pi-work` - Docs-as-work skills, scaffold, and `/work` wizard
 - `packages/pi-delegation` - Capability-gated delegation instructions
@@ -126,12 +127,10 @@ packages/<name>/
 
 - Pi extension docs: https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md
 
-Harness-neutral acquisition clients are exported from the root Git package as `pi-packages/research`. Keep this bundle free of Coding Agent/TUI runtime imports; consumers inject config, cwd and cancellation. `npm run build:research` builds it. Git dependency `prepare` runs `scripts/prepare-research.mjs`, which builds the bundle when dev dependencies are present and skips it on a production install (`npm install --omit=dev`), where `tsup` is absent; never make `prepare` depend on a devDependency unconditionally, because that fails the whole package install.
+## Melon Data packaging
 
-The root toolkit additionally publishes public versioned GitHub Packages releases
-as `@patrick3131/pi-packages`. Keep the Git resource layout/prepare path compatible.
-Tagged release CI owns build/test/publishing; consumers use exact versions and
-secret-only registry authentication. No repository visibility or local Pi settings
-change accompanies registry publishing. Subpackages declare host-provided peer contracts; the root declares no peers,
-so research consumers do not install a Coding Agent runtime.
-the research bundle stays standalone. Ship the work scaffold as well as resources.
+The standalone SDK and the toolkit's `./melon-data` subpath share one client implementation. Preserve the client functions, types, evidence schemas and Pi tool names. Consumers inject provider configuration, working directories and cancellation. Build the client with `npm run build:melon-data`. The Git dependency prepare hook must still succeed when dev dependencies are omitted and the build tool is absent.
+
+Keep extension host peers in the Pi workspace manifests. The root toolkit and SDK must support plain Node consumers without a Coding Agent or TUI runtime. Ship the work scaffold and extension resources in the toolkit. Limit the standalone public SDK to its compiled client, declarations, license and user documentation.
+
+Release the root toolkit to GitHub Packages with a `v<toolkit-version>` tag and the SDK to npmjs.org with a separate `melon-data-v<sdk-version>` tag. Use the root README for install, registry access and migration instructions.

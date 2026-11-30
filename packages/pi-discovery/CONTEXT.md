@@ -15,12 +15,12 @@ holds `meta/`, `linkedin/` and `google/`); the shared dispatch, unified schema
 and transport stay at the ad-library feature root. Each feature owns its
 schemas, clients, validation and formatting where applicable.
 Shared environment configuration lives in `src/config.ts`. External adapters
-import reusable Discovery clients and schemas from `@patrick3131/pi-packages/research`.
+import reusable Discovery clients and schemas from `@melonlabs/melon-data`.
 
 Live instance: Dokploy `Tools` / `discovery-services`, JSON on
 `http://10.8.0.1:18089` and `http://172.18.0.1:18089`. No API token.
 
-`pi-packages/research` exports the shared web_search_searxng tool descriptor and execution client so other harnesses reuse the coding-agent tool name, description and parameter schema.
+`pi-packages/melon-data` exports the shared web_search_searxng tool descriptor and execution client so other harnesses reuse the coding-agent tool name, description and parameter schema.
 
 Environment reads belong in src/config.ts. Default-off uses native ToolDefinition.defaultActive;
 project/preset/loadout ownership stays with Pi/toolkit. Answer validates wire data,
@@ -107,7 +107,7 @@ exact `social_profile_not_found` or `social_post_not_found` code. Harness-neutra
 exports: `getSocialProfile`, `getSocialProfilePosts`, `getSocialPost`,
 `formatSocialProfile`, `formatSocialProfilePosts` and `formatSocialPost`.
 
-The root research entry exports the Discovery social clients, formatters and tool
+The root Melon Data entry exports the Discovery social clients, formatters and tool
 schemas, and the Ad Library schemas. Native Pi registration and UI rendering
 stay outside that entry so other hosts can use the same wire contract.
 
@@ -133,7 +133,7 @@ advisory Retry-After.
 Model-visible text is capped at 12000 characters (30-segment/8000-character
 transcript preview); native structured output keeps the complete API response.
 Harness-neutral exports live in `src/features/youtube/client.ts` and `src/features/youtube/format.ts`; the
-root research entry re-exports the clients, formatters, error, types and tool
+root Melon Data entry re-exports the clients, formatters, error, types and tool
 definitions.
 
 ## Amazon listings and product detail
@@ -154,6 +154,6 @@ blocked, upstream and timeout are error envelopes and are never retried.
 `src/features/amazon/format.ts` bounds model text to 12000 characters, preserves the
 policy caveats after truncation, pluralizes counts and renders null signals as
 unknown. Harness-neutral exports live in `src/features/amazon/client.ts` and
-`src/features/amazon/format.ts`; the root research entry re-exports the clients,
+`src/features/amazon/format.ts`; the root Melon Data entry re-exports the clients,
 formatters, error, types and tool definitions. Live acceptance opts in with
 `DISCOVERY_LIVE=1`.

@@ -1,21 +1,22 @@
 {
   "name": "@patrick3131/pi-packages",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Monorepo for Pi extensions",
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces",
-    "test": "npm run test --workspaces && npm run test:configs",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present && npm run test:configs",
+    "test:melon-data-package": "node scripts/test-melon-data-package.mjs",
     "test:configs": "node --test configs/global/*.test.mjs",
     "test:coverage": "jest --coverage",
-    "clean": "npm run clean --workspaces && rm -rf node_modules coverage",
+    "clean": "npm run clean --workspaces --if-present && rm -rf node_modules coverage",
     "typecheck:configs": "tsc --noEmit --strict --skipLibCheck --module nodenext --target ES2022 configs/global/mcp-policy.ts",
-    "build:research": "tsup --config tsup.research.config.ts",
-    "prepare": "node scripts/prepare-research.mjs",
-    "prepack": "npm run build:research",
+    "build:melon-data": "tsup --config tsup.melon-data.config.ts",
+    "prepare": "node scripts/prepare-melon-data.mjs",
+    "prepack": "npm run build:melon-data",
     "smoke:crawl": "node scripts/crawl-capability-smoke.mjs"
   },
   "pi": {
@@ -40,6 +41,10 @@
       ]
     }
   },
+  "dependencies": {
+    "@types/node": "^24.19.2",
+    "typebox": "^1.3.27"
+  },
   "devDependencies": {
     "@earendil-works/pi-ai": "1.3.0",
     "@earendil-works/pi-coding-agent": "1.3.0",
@@ -58,13 +63,14 @@
     "node": ">=22.19"
   },
   "exports": {
-    "./research": {
-      "types": "./dist/research.d.mts",
-      "import": "./dist/research.mjs"
+    "./melon-data": {
+      "types": "./packages/melon-data/dist/melon-data.d.mts",
+      "import": "./packages/melon-data/dist/melon-data.mjs"
     }
   },
   "files": [
-    "dist",
+    "packages/melon-data/dist",
+    "packages/melon-data/LICENSE",
     "src",
     "packages/*/src/**",
     "packages/*/skills/**",
@@ -73,10 +79,10 @@
     "README.md",
     "LICENSE",
     "packages/pi-work/scaffold/**",
-    "scripts/prepare-research.mjs",
+    "scripts/prepare-melon-data.mjs",
     "scripts/crawl-capability-smoke.mjs",
-    "tsconfig.research.json",
-    "tsup.research.config.ts"
+    "tsconfig.melon-data.json",
+    "tsup.melon-data.config.ts"
   ],
   "repository": {
     "type": "git",
