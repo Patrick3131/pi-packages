@@ -4,6 +4,7 @@ import {
   getSocialPost,
   getSocialProfile,
   getSocialProfilePosts,
+  getSocialScan,
   SocialClientError,
 } from "../src/features/social/client.js";
 import {
@@ -20,6 +21,40 @@ import {
 
 const invalidRequest = (error: unknown) =>
   error instanceof SocialClientError && error.code === "invalid_request";
+
+test("pending counts and optional status handles preserve older sample envelopes", async () => {
+  const id = "e2c9b520-ad3f-4d4f-9c21-33f6fb31eb7d";
+  const read = (fields: Record<string, unknown>) => getSocialProfilePosts(
+    { username: "tester" }, recordingFetch({ ...sampleResponse, ...fields }),
+  );
+  const older = await read({});
+  assert.equal(older.scan_id, undefined);
+  assert.equal((await read({ scan_id: id, pending_posts: null })).pending_posts, null);
+  for (const fields of [
+    { scan_id: "../../private" }, { scan_id: id, pending_posts: -1 },
+    { pending_posts: 1 }, { scan_id: id, pending_posts: 51 },
+  ]) {
+    await assert.rejects(read(fields), (error: unknown) =>
+      error instanceof SocialClientError && error.code === "malformed");
+  }
+});
+
+test("scan reads verify identity, complete post records, capacity and exact 404", async () => {
+  const id = "e2c9b520-ad3f-4d4f-9c21-33f6fb31eb7d";
+  const params = { scan_id: id };
+  const snapshot = { scan_id: id, posts: [postResponse.post], failed_posts: [],
+    pending_posts: 0, finished: true };
+  assert.deepEqual(await getSocialScan(params, recordingFetch(snapshot)), snapshot);
+  for (const changes of [{ scan_id: id.replace("e2c9", "a2c9") }, { posts: [{}] },
+    { posts: [postResponse.post, postResponse.post] }, { finished: false },
+    { pending_posts: null }, { pending_posts: 50, finished: false }]) {
+    await assert.rejects(getSocialScan(params, recordingFetch({ ...snapshot, ...changes })),
+      (error: unknown) => error instanceof SocialClientError && error.code === "malformed");
+  }
+  const missing = recordingFetch({ error: { code: "social_scan_not_found" } }, { status: 404 });
+  await assert.rejects(getSocialScan(params, missing), (error: unknown) =>
+    error instanceof SocialClientError && error.serverCode === "social_scan_not_found");
+});
 
 test("exactly one selector and route-specific bounds are validated before fetch", () => {
   for (const params of [

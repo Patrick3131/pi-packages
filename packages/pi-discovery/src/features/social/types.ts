@@ -37,6 +37,7 @@ export const SOCIAL_SERVER_CODES = new Set([
   "social_disabled",
   "social_profile_not_found",
   "social_post_not_found",
+  "social_scan_not_found",
   "social_queue_full",
   "social_rate_limited",
   "social_blocked",
@@ -48,6 +49,8 @@ export const SOCIAL_SERVER_CODES = new Set([
 
 export const SOCIAL_PROFILE_NOT_FOUND = "social_profile_not_found";
 export const SOCIAL_POST_NOT_FOUND = "social_post_not_found";
+export const SOCIAL_SCAN_NOT_FOUND = "social_scan_not_found";
+export const SOCIAL_SCAN_ID_PATTERN = /^[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-4[A-Fa-f0-9]{3}-[89ABab][A-Fa-f0-9]{3}-[A-Fa-f0-9]{12}$/;
 
 export const SOCIAL_URL_MAX_LENGTH = 512;
 export const SOCIAL_MAX_POSTS = 50;
@@ -193,6 +196,8 @@ export interface SocialProfilePostsResponse {
   posts: SocialPost[];
   requested_posts: number;
   returned_posts: number;
+  scan_id?: string | null;
+  pending_posts?: number | null;
   has_more_posts: boolean | null;
   partial: boolean;
   failed_posts: SocialFailedPost[];
@@ -212,6 +217,18 @@ export interface SocialProfileParams {
 
 export interface SocialProfilePostsParams extends SocialProfileParams {
   max_posts?: number;
+}
+
+export interface SocialScanParams {
+  scan_id: string;
+}
+
+export interface SocialScanResponse {
+  scan_id: string;
+  posts: SocialPost[];
+  failed_posts: SocialFailedPost[];
+  pending_posts: number;
+  finished: boolean;
 }
 
 export interface SocialPostParams {

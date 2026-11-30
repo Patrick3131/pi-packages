@@ -5,6 +5,7 @@ import {
   SOCIAL_DEFAULT_SAMPLE_TIMEOUT_MS,
   SOCIAL_MAX_POSTS,
   SOCIAL_POST_NOT_FOUND,
+  SOCIAL_SCAN_ID_PATTERN,
   SOCIAL_RECORD_TIMEOUT_MAX_MS,
   SOCIAL_RECORD_TIMEOUT_MIN_MS,
   SOCIAL_SAMPLE_TIMEOUT_MAX_MS,
@@ -21,6 +22,8 @@ import {
   type SocialProfilePostsResponse,
   type SocialProfileResponse,
   type SocialSampleFailure,
+  type SocialScanParams,
+  type SocialScanResponse,
   type SocialTimings,
 } from "./types.js";
 
@@ -220,6 +223,16 @@ function checkPlatform(platform: unknown): "instagram" | "tiktok" {
 /** Mirror the tools' closed parameter schemas for direct client callers. */
 function rejectUnknown(params: object, allowed: readonly string[]): void {
   if (Object.keys(params).some((key) => !allowed.includes(key))) invalid();
+}
+
+function isScanId(value: unknown): value is string {
+  return typeof value === "string" && value.length === 36 && SOCIAL_SCAN_ID_PATTERN.test(value);
+}
+
+export function socialScanId(params: SocialScanParams): string {
+  rejectUnknown(params, ["scan_id"]);
+  if (!isScanId(params.scan_id)) return invalid();
+  return params.scan_id.toLowerCase();
 }
 
 function profileSelector(
@@ -636,5 +649,22 @@ export function parseSocialProfilePostsResponse(
     sampleFailure !== null ||
     truncation.some((category) => stopCategories.has(category));
   if (envelope.partial !== expectedPartial) return malformed();
+  if (envelope.scan_id != null && !isScanId(envelope.scan_id)) return malformed();
+  if (envelope.pending_posts != null) {
+    const pending = envelope.pending_posts;
+    if (!isCount(pending) || returned + failed.length + pending > requested ||
+        (pending > 0 && (!envelope.scan_id || !envelope.partial))) return malformed();
+  }
   return envelope as unknown as SocialProfilePostsResponse;
+}
+
+export function parseSocialScanResponse(data: unknown, scanId: string): SocialScanResponse {
+  if (!isRecord(data) || data.scan_id !== scanId || !Array.isArray(data.posts) ||
+      !Array.isArray(data.failed_posts) || !isCount(data.pending_posts) ||
+      data.posts.length + data.failed_posts.length + data.pending_posts > SOCIAL_MAX_POSTS ||
+      data.finished !== (data.pending_posts === 0)) return malformed();
+  const codes = [...data.posts.map(parsePost), ...data.failed_posts.map(parseFailedPost)]
+    .map(record => record.shortcode);
+  if (codes.includes(null) || new Set(codes).size !== codes.length) return malformed();
+  return data as unknown as SocialScanResponse;
 }

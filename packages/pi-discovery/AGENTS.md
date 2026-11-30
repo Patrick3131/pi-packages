@@ -85,6 +85,10 @@ profile/post, 120000 profile-posts) and the HTTP budget is max(floor, effective 
 budget + 10000), reaching 190000ms for 180000ms samples. No Instagram/TikTok, proxy, cookie
 or query-id configuration belongs in Pi.
 
+An Instagram sample can include a UUIDv4 `scan_id` and `pending_posts`.
+The same tool accepts only `scan_id` for a single read of saved worker results.
+Keep explicit scan reads independent of automatic retries.
+
 Preserve the full social wire contract in structured output: ids/platform/observed_at,
 profile and post records, media reference URLs, nullable counts, requested/returned
 counts, tri-state `has_more_posts`, `failed_posts`, `sample_failure` including

@@ -5,6 +5,7 @@ import type {
   SocialProfilePostsResponse,
   SocialProfileResponse,
   SocialResultEnvelope,
+  SocialScanResponse,
 } from "./types.js";
 
 /** Model-visible text stays bounded; structured output keeps every record. */
@@ -208,6 +209,8 @@ export function formatSocialProfilePosts(result: SocialProfilePostsResponse): {
   const status: string[] = [
     "Order is upstream encounter order; pinned posts may lead. This is not a latest-chronological feed.",
   ];
+  if (result.scan_id && result.pending_posts !== 0)
+    status.unshift(`Scan ${result.scan_id} · ${result.pending_posts ?? "unknown"} pending. Pass scan_id to read the stored results.`);
   if (result.truncation.length)
     status.push(`Truncation: ${result.truncation.join(", ")}`);
   if (result.warnings.length)
@@ -267,4 +270,17 @@ export function formatSocialProfilePosts(result: SocialProfilePostsResponse): {
       response: result,
     },
   };
+}
+
+export function formatSocialScan(result: SocialScanResponse) {
+  const summary = `Instagram scan ${result.scan_id} · ${result.posts.length} posts · ${result.failed_posts.length} failed · ${result.pending_posts} pending`;
+  const previews = result.posts.slice(0, PREVIEW_POSTS)
+    .map((post, index) => postLines(post, `Post ${index + 1}`));
+  const { text, skipped } = assemble(summary, previews);
+  const details: SocialResultEnvelope<SocialScanResponse> = {
+    status: result.finished && !result.failed_posts.length ? "ok" : "partial",
+    response: result,
+  };
+  return { text: fitLabels(text, [skipped || result.posts.length > PREVIEW_POSTS ? BOUNDED_LABEL : ""]),
+    summary, details };
 }

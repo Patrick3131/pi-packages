@@ -189,6 +189,7 @@ test("route-specific parameters expose only their own fields and strict bounds",
     [
       ["max_posts", "platform", "timeout_ms", "username"],
       ["max_posts", "platform", "timeout_ms", "url"],
+      ["scan_id"],
     ],
   );
   assert.deepEqual(
@@ -219,6 +220,33 @@ test("route-specific parameters expose only their own fields and strict bounds",
   };
   assert.equal(maxPosts.minimum, 1);
   assert.equal(maxPosts.maximum, 50);
+});
+
+test("scan status uses one GET and validates its structured completion", async (t) => {
+  const id = "e2c9b520-ad3f-4d4f-9c21-33f6fb31eb7d";
+  const calls: string[] = [];
+  const data = { scan_id: id, posts: [], failed_posts: [], pending_posts: 2, finished: false };
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    calls.push(String(url));
+    assert.equal(init.method, "GET");
+    assert.equal(init.body, undefined);
+    return new Response(JSON.stringify(data));
+  });
+  const tool = social(register(), "social_profile_posts");
+  const pending = await tool.execute("call", { scan_id: id });
+  assert.equal(pending.isError, false);
+  assert.ok(Check(tool.outputSchema as never, pending.structuredContent as never));
+  assert.match(text(pending), /2 pending/);
+  assert.ok(calls[0].endsWith(`/v1/social/profile-posts/${id}`));
+  data.finished = true;
+  const malformed = await tool.execute("call", { scan_id: id });
+  assert.equal(malformed.isError, true);
+  assert.match(text(malformed), /malformed/);
+  for (const params of [{ scan_id: "../health" }, { scan_id: id, username: "wrong" }]) {
+    const invalid = await tool.execute("call", params);
+    assert.equal(invalid.isError, true);
+  }
+  assert.equal(calls.length, 2);
 });
 
 test("successful structured output keeps every typed field and validates", async (t) => {

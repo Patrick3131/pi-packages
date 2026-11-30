@@ -10,11 +10,15 @@ import {
   type SocialProfilePostsParams,
   type SocialProfilePostsResponse,
   type SocialProfileResponse,
+  type SocialScanParams,
+  type SocialScanResponse,
 } from "./types.js";
 import {
   parseSocialPostResponse,
   parseSocialProfilePostsResponse,
   parseSocialProfileResponse,
+  parseSocialScanResponse,
+  socialScanId,
   socialPostRequest,
   socialProfilePostsRequest,
   socialProfileRequest,
@@ -57,7 +61,7 @@ function serverFailure(response: Response, data: unknown): SocialClientError {
  * the whole exchange and is cleared on every exit.
  */
 async function requestSocial(
-  request: SocialRequest,
+  request: SocialRequest | Pick<SocialRequest, "endpoint" | "serverTimeoutMs">,
   options: SocialClientOptions,
 ): Promise<unknown> {
   const abort = () => new DOMException("Social request cancelled.", "AbortError");
@@ -84,13 +88,13 @@ async function requestSocial(
     const response = await (options.fetch ?? fetch)(
       config.baseUrl + request.endpoint,
       {
-        method: "POST",
+        method: "body" in request ? "POST" : "GET",
         redirect: "error",
         headers: {
-          "Content-Type": "application/json",
+          ...("body" in request ? { "Content-Type": "application/json" } : {}),
           Accept: "application/json",
         },
-        body: JSON.stringify(request.body),
+        body: "body" in request ? JSON.stringify(request.body) : undefined,
         signal: controller.signal,
       },
     );
@@ -124,7 +128,7 @@ export async function getSocialProfile(
   );
 }
 
-/** Profile plus a bounded, sequentially hydrated candidate sample. */
+/** Profile plus a bounded candidate sample. */
 export async function getSocialProfilePosts(
   params: SocialProfilePostsParams,
   options: SocialClientOptions = {},
@@ -132,6 +136,18 @@ export async function getSocialProfilePosts(
   return parseSocialProfilePostsResponse(
     await requestSocial(socialProfilePostsRequest(params), options),
   );
+}
+
+/** Read the current snapshot of an existing scan in one GET. */
+export async function getSocialScan(
+  params: SocialScanParams,
+  options: SocialClientOptions = {},
+): Promise<SocialScanResponse> {
+  const scanId = socialScanId(params);
+  const data = await requestSocial(
+    { endpoint: `/v1/social/profile-posts/${scanId}`, serverTimeoutMs: 0 }, options,
+  );
+  return parseSocialScanResponse(data, scanId);
 }
 
 /** One exact post query. */

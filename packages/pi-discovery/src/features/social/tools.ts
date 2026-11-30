@@ -2,16 +2,18 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { isSocialEnabledByEnv } from "../../config.js";
 import { SocialClientError } from "./errors.js";
-import { formatSocialPost, formatSocialProfile, formatSocialProfilePosts } from "./format.js";
+import { formatSocialPost, formatSocialProfile, formatSocialProfilePosts, formatSocialScan } from "./format.js";
 import {
   SOCIAL_POST_NOT_FOUND,
   SOCIAL_PROFILE_NOT_FOUND,
+  SOCIAL_SCAN_NOT_FOUND,
+  type SocialScanParams,
   type SocialPostParams,
   type SocialProfileParams,
   type SocialProfilePostsParams,
   type SocialResultEnvelope,
 } from "./types.js";
-import { getSocialPost, getSocialProfile, getSocialProfilePosts } from "./client.js";
+import { getSocialPost, getSocialProfile, getSocialProfilePosts, getSocialScan } from "./client.js";
 
 type Structured = NonNullable<
   import("@earendil-works/pi-coding-agent").AgentToolResult<unknown>["structuredContent"]
@@ -27,9 +29,12 @@ function failureResult(
   noun: string,
 ): ToolResult {
   const status = error.serverCode === notFoundCode ? "not_found" : "error";
+  const missing = noun === "scan"
+    ? `Unknown or expired scan (${error.serverCode}).`
+    : `No public ${noun} found (${error.serverCode}). This is not evidence that the account is private or that the record is absent on every platform.`;
   const text =
     status === "not_found"
-      ? `No public ${noun} found (${error.serverCode}). This is not evidence that the account is private or that the record is absent on every platform.`
+      ? missing
       : [
           error.message,
           error.serverCode ? `Server code: ${error.serverCode}.` : "",
@@ -87,16 +92,19 @@ export async function executeSocialProfile(
 
 /** Profile plus a bounded hydrated sample. */
 export async function executeSocialProfilePosts(
-  params: SocialProfilePostsParams,
+  params: SocialProfilePostsParams | SocialScanParams,
   signal?: AbortSignal,
 ): Promise<ToolResult> {
   try {
+    if ("scan_id" in params)
+      return successResult(formatSocialScan(await getSocialScan(params, { signal })));
     return successResult(
       formatSocialProfilePosts(await getSocialProfilePosts(params, { signal })),
     );
   } catch (error) {
     if (!(error instanceof SocialClientError)) throw error;
-    return failureResult(error, SOCIAL_PROFILE_NOT_FOUND, "profile");
+    return "scan_id" in params ? failureResult(error, SOCIAL_SCAN_NOT_FOUND, "scan")
+      : failureResult(error, SOCIAL_PROFILE_NOT_FOUND, "profile");
   }
 }
 
@@ -132,7 +140,7 @@ export function registerSocial(pi: ExtensionAPI): void {
     ...socialProfilePostsDefinition,
     defaultActive,
     execute: async (_id, params, signal) =>
-      executeSocialProfilePosts(params as unknown as SocialProfilePostsParams, signal),
+      executeSocialProfilePosts(params as unknown as SocialProfilePostsParams | SocialScanParams, signal),
     renderResult(result, { expanded }) {
       const text = result.content
         .filter((c) => c.type === "text")

@@ -5,6 +5,7 @@ import {
   SOCIAL_RECORD_TIMEOUT_MAX_MS,
   SOCIAL_RECORD_TIMEOUT_MIN_MS,
   SOCIAL_SAMPLE_TIMEOUT_MAX_MS,
+  SOCIAL_SCAN_ID_PATTERN,
   SOCIAL_URL_MAX_LENGTH,
 } from "./types.js";
 
@@ -12,6 +13,8 @@ const nullableText = Type.Union([Type.String(), Type.Null()]);
 const nullableCount = Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]);
 const nullableDimension = Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]);
 const nullableBoolean = Type.Union([Type.Boolean(), Type.Null()]);
+const scanIdField = Type.String({ pattern: SOCIAL_SCAN_ID_PATTERN.source, minLength: 36, maxLength: 36 });
+const pendingCount = Type.Integer({ minimum: 0, maximum: SOCIAL_MAX_POSTS });
 const nullableTextList = Type.Array(Type.String());
 const mediaRefSchema = Type.Union([
   Type.Object(
@@ -171,6 +174,8 @@ const profilePostsResponseSchema = Type.Object(
     posts: Type.Array(postSchema, { maxItems: SOCIAL_MAX_POSTS }),
     requested_posts: Type.Integer({ minimum: 1, maximum: SOCIAL_MAX_POSTS }),
     returned_posts: Type.Integer({ minimum: 0, maximum: SOCIAL_MAX_POSTS }),
+    scan_id: Type.Optional(Type.Union([scanIdField, Type.Null()])),
+    pending_posts: Type.Optional(Type.Union([pendingCount, Type.Null()])),
     has_more_posts: nullableBoolean,
     partial: Type.Boolean(),
     failed_posts: Type.Array(failedPostSchema, { maxItems: SOCIAL_MAX_POSTS }),
@@ -192,6 +197,13 @@ const errorSchema = Type.Object(
   },
   { additionalProperties: false },
 );
+const scanResponseSchema = Type.Object({
+  scan_id: scanIdField,
+  posts: Type.Array(postSchema, { maxItems: SOCIAL_MAX_POSTS }),
+  failed_posts: Type.Array(failedPostSchema, { maxItems: SOCIAL_MAX_POSTS }),
+  pending_posts: pendingCount,
+  finished: Type.Boolean(),
+}, { additionalProperties: true });
 /** Typed envelope shared by `structuredContent` and `details`. */
 const resultEnvelope = (response: TSchema) =>
   Type.Object(
@@ -275,7 +287,7 @@ const maxPostsField = Type.Optional(
   }),
 );
 
-function profileParameters(extra: Record<string, TSchema> = {}) {
+function profileParameters(extra: Record<string, TSchema> = {}, alternate: TSchema[] = []) {
   return Type.Union([
     Type.Object(
       { username: usernameField, platform: platformField, ...extra },
@@ -285,6 +297,7 @@ function profileParameters(extra: Record<string, TSchema> = {}) {
       { url: profileUrlField, platform: platformField, ...extra },
       { additionalProperties: false },
     ),
+    ...alternate,
   ]);
 }
 function postParameters() {
@@ -341,18 +354,19 @@ export const socialProfilePostsDefinition = {
   description:
     "Return one public Instagram or TikTok profile plus a bounded sample of posts (default 12, max 50); Instagram posts are hydrated, TikTok posts come from the signed listing in one page per 12 records behind its gate. Costs roughly one profile query, one listing pass per 12 candidates and one hydration per candidate, so it is materially more expensive than social_profile. Order is upstream encounter order: pinned posts may lead and this is not a latest-chronological feed. partial=true is not a retry signal; inspect failed_posts, sample_failure (including retry_after_s) and truncation before deciding another call is worth the cost. Continuation is tri-state: true means unselected candidates remained, false means proven exhaustion, null means unknown. Media URLs are references only and may expire.",
   promptSnippet:
-    "social_profile_posts(username|url, max_posts): profile plus a bounded post sample",
+    "social_profile_posts(username|url, max_posts): sample posts; social_profile_posts(scan_id): read an existing Instagram scan",
   promptGuidelines: [
     "Use social_profile_posts only when post records are needed; it costs one hydration per candidate.",
     "Never present returned posts as the latest N posts: pinned posts may lead and order is upstream encounter.",
     "Partial results are typed detail, not an automatic retry; this client never retries, rotates proxies or reacquires because partial is true.",
     "Preserve warnings about private profiles, pinned order and expiring media URLs.",
+    "When a scan ID is returned, pass only scan_id to read stored post results on demand.",
   ],
-  outputSchema: resultEnvelope(profilePostsResponseSchema),
+  outputSchema: resultEnvelope(Type.Union([profilePostsResponseSchema, scanResponseSchema])),
   parameters: profileParameters({
     max_posts: maxPostsField,
     timeout_ms: sampleTimeoutField,
-  }),
+  }, [Type.Object({ scan_id: scanIdField }, { additionalProperties: false })]),
 };
 export const socialPostDefinition = {
   name: "social_post",

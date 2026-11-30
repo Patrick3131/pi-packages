@@ -94,11 +94,13 @@ export type {
 export {
   getSocialProfile,
   getSocialProfilePosts,
+  getSocialScan,
   getSocialPost,
 } from "../packages/pi-discovery/src/features/social/client.js";
 export {
   formatSocialProfile,
   formatSocialProfilePosts,
+  formatSocialScan,
   formatSocialPost,
 } from "../packages/pi-discovery/src/features/social/format.js";
 export { SocialClientError } from "../packages/pi-discovery/src/features/social/errors.js";
@@ -106,6 +108,8 @@ export type {
   SocialClientOptions,
   SocialProfileParams,
   SocialProfilePostsParams,
+  SocialScanParams,
+  SocialScanResponse,
   SocialPostParams,
 } from "../packages/pi-discovery/src/features/social/types.js";
 export {

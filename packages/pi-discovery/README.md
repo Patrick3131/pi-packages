@@ -204,6 +204,13 @@ posts may lead, so never present them as the latest chronological posts. TikTok
 `share_count`, `collect_count`, `is_ad` and `is_aigc` are additive fields.
 Continuation is tri-state (`has_more_posts`: true, false or null for unknown).
 
+An Instagram response can include a `scan_id` and `pending_posts`. A null
+pending count means the queue could not be read. Pass only that ID to
+`social_profile_posts({ scan_id })` to issue one GET to
+`/v1/social/profile-posts/{scan_id}`. The result includes completed posts,
+failures, the number still pending, and `finished`. This lookup reads saved
+results. An expired or unknown scan returns `social_scan_not_found`.
+
 Model-visible text is bounded to 12000 characters with at most five post previews
 and 300 caption characters each, and labels shortening explicitly. It preserves
 private profiles, null/zero/hidden counts, actual post authors, warnings about
