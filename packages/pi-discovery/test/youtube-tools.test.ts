@@ -92,6 +92,7 @@ test("registers four YouTube tools enabled by default with an explicit opt-out",
     registered.map((tool) => tool.name),
     [
       "ad_library",
+      "ad_library_batch",
       "amazon_new_releases",
       "amazon_search",
       "amazon_product",

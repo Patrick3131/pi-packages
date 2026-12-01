@@ -311,12 +311,14 @@ test("native structured output preserves full ads and normal resolution outcomes
     registerTool: (d: { name: string; outputSchema: unknown }) =>
       definitions.push(d),
   } as never);
-  assert.equal(definitions.length, 1);
+  // The batch tool registers alongside the single-search tool.
+  assert.equal(definitions.length, 2);
   assert.ok(definitions.every((d) => d.outputSchema));
+  const single = definitions.find((d) => d.name === "ad_library")!;
   const { Check } = await import("typebox/value");
   assert.ok(
     Check(
-      definitions[0].outputSchema as import("typebox").TSchema,
+      single.outputSchema as import("typebox").TSchema,
       success.structuredContent,
     ),
   );

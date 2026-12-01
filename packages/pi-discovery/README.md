@@ -417,3 +417,20 @@ For indexed snippets, Pi displays the matching comment or post permalink.
 When an index engine failed, the preview flags incomplete coverage.
 
 For one known LinkedIn ad, use `ad_library` with `{"platform":"linkedin","ad_id":"1350063876"}`. The structured result contains `response.ad`. A failed continuation can return `next_request` for manual retry with the same filters and token.
+
+### Batches
+
+Use `ad_library_batch` with `items` (1–24 first-page lookups across meta,
+linkedin and google) to submit one bounded batch. The client generates the
+idempotency key, records it with the normalized request in an on-disk journal
+under `$DISCOVERY_OUTPUT_DIR` (default `./output-discovery/ad-library-batches`)
+BEFORE the first send, and recovers a lost submission through the read-only
+keyed lookup — the same items are never re-submitted with a fresh key. An early
+lookup miss retries read-only for a bounded window; a miss past the receipt
+expiry surfaces a typed failure. `batch_id` or `submission_key` re-calls are
+explicit reads that never start a scan. Rows keep their original positions and
+carry per-item evidence: identity resolution with ranked candidates and a
+tentative page-id follow-up, search coverage with inspected and previewed
+counts, verified-empty verdicts with their own evidence kind, and at most five
+examples with source links. Each row is a first-page sample, not total active
+inventory.

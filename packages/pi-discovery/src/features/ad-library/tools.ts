@@ -25,6 +25,18 @@ import {
   inputCorrection,
   type AdLibraryToolParams,
 } from "./unified.js";
+import {
+  adLibraryBatchDefinition,
+  batchCorrection,
+  type AdLibraryBatchToolParams,
+} from "./batch/schema.js";
+import {
+  readAdLibraryBatch,
+  recoverAdLibraryBatch,
+  submitAdLibraryBatch,
+  type AdLibraryBatchOptions,
+} from "./batch/client.js";
+import { formatAdLibraryBatch } from "./batch/format.js";
 
 type Structured = NonNullable<AgentToolResult<unknown>["structuredContent"]>;
 
@@ -206,11 +218,104 @@ export async function executeAdLibrary(
     };
   }
 }
+
+/**
+ * Batch submission, explicit receipt reads and keyed recovery behind the same
+ * ad-library gate. Items submit (journal first, idempotency key before the
+ * send); batch_id and submission_key are read-only and can never start a scan.
+ */
+export async function executeAdLibraryBatch(
+  params: AdLibraryBatchToolParams,
+  signal?: AbortSignal,
+  options: AdLibraryBatchOptions = {},
+): Promise<AgentToolResult<unknown>> {
+  signal?.throwIfAborted();
+  const correction = batchCorrection(params);
+  if (correction) {
+    const details = {
+      status: "error" as const,
+      error: { code: "invalid_request", message: correction },
+    };
+    return {
+      isError: true,
+      content: [{ type: "text", text: correction }],
+      details,
+      structuredContent: details as unknown as Structured,
+    };
+  }
+  const send: AdLibraryBatchOptions = { ...options, signal };
+  try {
+    let formatted;
+    if ("items" in params) {
+      const submitted = await submitAdLibraryBatch(params.items, send);
+      formatted = formatAdLibraryBatch(submitted.receipt, submitted.submission_key);
+    } else if ("batch_id" in params)
+      formatted = formatAdLibraryBatch(await readAdLibraryBatch(params.batch_id, send));
+    else
+      formatted = formatAdLibraryBatch(
+        await recoverAdLibraryBatch(params.submission_key, send),
+      );
+    return {
+      isError: false,
+      content: [{ type: "text" as const, text: formatted.text }],
+      details: formatted.details,
+      structuredContent: formatted.details as unknown as Structured,
+    };
+  } catch (e) {
+    if (!(e instanceof AdLibraryClientError)) throw e;
+    const status = e.serverCode === "ad_library_not_found" ? "not_found" : "error";
+    const text =
+      e.serverCode === "ad_library_conflict"
+        ? "This idempotency key was already used with a different payload. Recovery cannot continue; start a new batch with different items."
+        : e.serverCode === "ad_library_unavailable"
+          ? "The batch is unavailable: the submission was never admitted or its retention window has ended. This client will not re-submit the same items with a new key."
+          : e.serverCode === "ad_library_not_found"
+            ? "Unknown or expired batch. Receipt reads never start a scan."
+            : e.serverCode === "ad_library_disabled"
+              ? "The Ad Library batch endpoint is disabled."
+              : e.message +
+                (e.serverCode ? ` Server code: ${e.serverCode}.` : "") +
+                (e.reason ? ` Reason: ${e.reason}.` : "") +
+                (e.retryAfterMs
+                  ? ` Advisory retry after ${Math.ceil(e.retryAfterMs / 1000)} s; this client does not retry submits.`
+                  : "");
+    const error = Object.fromEntries(
+      Object.entries({
+        code: e.code,
+        status: e.status,
+        serverCode: e.serverCode,
+        requestId: e.requestId,
+        retryAfterMs: e.retryAfterMs,
+        reason: e.reason,
+      }).filter(([, value]) => value !== undefined),
+    );
+    const details = { status, error };
+    return {
+      isError: true,
+      content: [{ type: "text" as const, text }],
+      details,
+      structuredContent: details as unknown as Structured,
+    };
+  }
+}
+
 export function registerAdLibrary(pi: ExtensionAPI): void {
   pi.registerTool({
     ...adLibraryDefinition,
     defaultActive: isAdLibraryEnabledByEnv(),
     execute: (_id, params, signal) => executeAdLibrary(params, signal),
+    renderResult(result, { expanded }) {
+      const text = result.content
+        .filter((c) => c.type === "text")
+        .map((c) => c.text)
+        .join("\n");
+      return new Text(expanded ? text : text.split("\n")[0], 0, 0);
+    },
+  });
+  pi.registerTool({
+    ...adLibraryBatchDefinition,
+    defaultActive: isAdLibraryEnabledByEnv(),
+    execute: (_id, params, signal) => executeAdLibraryBatch(params, signal),
     renderResult(result, { expanded }) {
       const text = result.content
         .filter((c) => c.type === "text")

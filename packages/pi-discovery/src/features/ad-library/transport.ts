@@ -28,6 +28,9 @@ const codes = new Set([
     "blocked",
     "upstream",
     "timeout",
+    "not_found",
+    "unavailable",
+    "conflict",
   ].map((c) => "ad_library_" + c),
 ]);
 export class AdLibraryClientError extends Error {
@@ -83,15 +86,66 @@ export function formatAttempts(
     .join(", ");
   return ` ${attempts} attempt${attempts === 1 ? "" : "s"}${counts ? " (" + counts + ")" : ""}.`;
 }
+/**
+ * Shared HTTP-failure mapping for every ad-library route: sanitized codes,
+ * safe request ids, Retry-After in ms, and provider resolution metadata.
+ */
+function adLibraryFailure(response: Response, data: unknown): AdLibraryClientError {
+  const e = record(data) && record(data.error) ? data.error : {};
+  const known = codes.has(e.code) ? e.code : undefined;
+  const rid =
+    typeof e.request_id === "string" &&
+    /^[a-zA-Z0-9_-]{1,80}$/.test(e.request_id)
+      ? e.request_id
+      : undefined;
+  const retry = response.headers.get("Retry-After");
+  return new AdLibraryClientError(
+    known ?? "upstream",
+    response.status,
+    known,
+    rid,
+    retry && /^\d+$/.test(retry)
+      ? Math.min(Number(retry) * 1000, 86400000)
+      : undefined,
+    Array.isArray(e.candidates)
+      ? (e.candidates.filter(record) as AdLibraryCandidate[]).slice(0, 5)
+      : undefined,
+    record(e.retry_with) && typeof e.retry_with.page_id === "string"
+      ? { page_id: e.retry_with.page_id }
+      : undefined,
+    isReason(e.reason) ? e.reason : undefined,
+    [
+      "company_resolution",
+      "initial_results",
+      "pagination",
+      "detail",
+    ].includes(e.stage)
+      ? e.stage
+      : undefined,
+    typeof e.resolved_page_id === "string" &&
+    /^\d{1,32}$/.test(e.resolved_page_id)
+      ? e.resolved_page_id
+      : undefined,
+    Number.isInteger(e.attempts) && e.attempts >= 0 && e.attempts <= 6
+      ? e.attempts
+      : undefined,
+    validStatuses(e.upstream_status_counts, e.attempts)
+      ? e.upstream_status_counts
+      : undefined,
+    e.retry_same_cursor === true && e.stage === "pagination",
+  );
+}
 
 export async function postAdLibrary(
   path:
     | "/v1/ad-library/search"
     | "/v1/ad-library/linkedin/search"
     | "/v1/ad-library/linkedin/detail"
-    | "/v1/ad-library/google/search",
-  body: { timeout_ms?: number },
+    | "/v1/ad-library/google/search"
+    | "/v1/ad-library/batches",
+  body: { timeout_ms?: number; items?: unknown },
   options: AdLibraryOptions,
+  idempotencyKey?: string,
 ): Promise<unknown> {
   const abort = () => new DOMException("Ad library cancelled.", "AbortError");
   if (options.signal?.aborted) throw abort();
@@ -122,6 +176,9 @@ export async function postAdLibrary(
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
+        ...(idempotencyKey
+          ? { "Idempotency-Key": idempotencyKey }
+          : {}),
       },
       body: JSON.stringify(body),
       signal: controller.signal,
@@ -133,51 +190,59 @@ export async function postAdLibrary(
       if (response.ok) throw new AdLibraryClientError("malformed");
     }
     if (controller.signal.aborted) throw new AdLibraryClientError("timeout");
-    if (!response.ok) {
-      const e = record(data) && record(data.error) ? data.error : {};
-      const known = codes.has(e.code) ? e.code : undefined;
-      const rid =
-        typeof e.request_id === "string" &&
-        /^[a-zA-Z0-9_-]{1,80}$/.test(e.request_id)
-          ? e.request_id
-          : undefined;
-      const retry = response.headers.get("Retry-After");
-      throw new AdLibraryClientError(
-        known ?? "upstream",
-        response.status,
-        known,
-        rid,
-        retry && /^\d+$/.test(retry)
-          ? Math.min(Number(retry) * 1000, 86400000)
-          : undefined,
-        Array.isArray(e.candidates)
-          ? (e.candidates.filter(record) as AdLibraryCandidate[]).slice(0, 5)
-          : undefined,
-        record(e.retry_with) && typeof e.retry_with.page_id === "string"
-          ? { page_id: e.retry_with.page_id }
-          : undefined,
-        isReason(e.reason) ? e.reason : undefined,
-        [
-          "company_resolution",
-          "initial_results",
-          "pagination",
-          "detail",
-        ].includes(e.stage)
-          ? e.stage
-          : undefined,
-        typeof e.resolved_page_id === "string" &&
-          /^\d{1,32}$/.test(e.resolved_page_id)
-          ? e.resolved_page_id
-          : undefined,
-        Number.isInteger(e.attempts) && e.attempts >= 0 && e.attempts <= 6
-          ? e.attempts
-          : undefined,
-        validStatuses(e.upstream_status_counts, e.attempts)
-          ? e.upstream_status_counts
-          : undefined,
-        e.retry_same_cursor === true && e.stage === "pagination",
-      );
+    if (!response.ok) throw adLibraryFailure(response, data);
+    return data;
+  } catch (e) {
+    if (options.signal?.aborted) throw abort();
+    if (timedOut) throw new AdLibraryClientError("timeout");
+    if (e instanceof AdLibraryClientError) throw e;
+    throw new AdLibraryClientError("transport");
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener("abort", cancel);
+  }
+}
+
+/**
+ * One read-only receipt exchange (batch id or submission key). Reads carry no
+ * body, can never start a scan, and keep the ad-library timeout floor as their
+ * HTTP ceiling.
+ */
+export async function getAdLibrary(
+  path: `/v1/ad-library/batches/${string}`,
+  options: AdLibraryOptions,
+): Promise<unknown> {
+  const abort = () => new DOMException("Ad library cancelled.", "AbortError");
+  if (options.signal?.aborted) throw abort();
+  let config: { baseUrl: string; timeoutMs: number };
+  try {
+    config = resolveAdLibraryConfig(environment(options.env));
+  } catch {
+    throw new AdLibraryClientError("invalid_request");
+  }
+  const controller = new AbortController();
+  let timedOut = false;
+  const cancel = () => controller.abort(abort());
+  options.signal?.addEventListener("abort", cancel, { once: true });
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, config.timeoutMs);
+  try {
+    const response = await (options.fetch ?? fetch)(config.baseUrl + path, {
+      method: "GET",
+      redirect: "error",
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+    });
+    let data: unknown;
+    try {
+      data = await response.json();
+    } catch {
+      if (response.ok) throw new AdLibraryClientError("malformed");
     }
+    if (controller.signal.aborted) throw new AdLibraryClientError("timeout");
+    if (!response.ok) throw adLibraryFailure(response, data);
     return data;
   } catch (e) {
     if (options.signal?.aborted) throw abort();
