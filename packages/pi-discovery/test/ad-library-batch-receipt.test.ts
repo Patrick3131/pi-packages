@@ -8,235 +8,289 @@ import {
 } from "../src/features/ad-library/batch-receipt.js";
 
 type Row = BatchReceipt["rows"][number];
-const ack = {
+const base = {
+  schema_version: "ad_library_batch.v1",
   batch_id: "batch-1",
-  deadline_at: "2026-12-01T10:05:00Z",
-  expires_at: "2026-12-01T10:20:00Z",
+  deadline: "2026-12-01T10:05:00Z",
+  expiry: "2026-12-01T10:20:00Z",
 };
 const pending: Row = {
   position: 0,
-  platform: "meta",
-  selector: { kind: "domain", value: "acme.test" },
-  country: "US",
-  filters: { active_only: true },
   status: "pending",
-  terminal_reason: null,
-  observed_at: null,
+  platform: "meta",
+  selector: { type: "domain", value: "acme.test" },
+  country: "US",
+  filters: { active_only: true, max_ads: 10 },
+  outcome: null,
   identity: null,
   coverage: null,
-  empty_evidence: null,
-  sample: null,
+  verified_empty: null,
+  findings: null,
+};
+const resolved: NonNullable<Row["identity"]> = {
+  status: "resolved",
+  page_id: "1000",
+  page_name: "Acme",
+  votes: 4,
+  total: 6,
+  sample_truncated: false,
+  evidence: "landing_url",
+  candidates: null,
+  follow_up: null,
 };
 const coverage: NonNullable<Row["coverage"]> = {
-  source_rows: 0,
   returned: 0,
-  provider_total: null,
-  dropped_rows: 0,
+  source_rows: 0,
   unresolved_rows: 0,
-  cursor_available: false,
-  exhausted: true,
-  page_failure: null,
-  truncation: null,
-  details: null,
+  dropped: 0,
+  provider_total: null,
+  pages: 1,
+  failed_pages: 0,
+  complete: true,
+  has_next_cursor: false,
+  truncation: [],
 };
 const empty: Row = {
   ...pending,
   status: "finished",
-  terminal_reason: "verified_empty",
-  observed_at: "2026-12-01T10:01:00Z",
-  identity: { status: "resolved" },
+  outcome: { kind: "result" },
+  identity: resolved,
   coverage,
-  empty_evidence: "meta_exhausted_empty",
+  verified_empty: { verified: true, evidence: "exhausted_empty_search" },
 };
-function receipt(...items: Row[]): BatchReceipt {
-  const counts = { pending: 0, running: 0, deferred: 0, finished: 0 };
-  const rows = items.map((row, position) => {
-    counts[row.status]++;
-    return { ...row, position };
-  });
-  return { ...ack, counts, rows };
+
+function wire(...input: Row[]) {
+  const rows = input.map((row, position) => ({ ...row, position }));
+  const finished = rows.filter((row) => row.status === "finished").length;
+  return {
+    ...base,
+    status: finished === rows.length ? "finished" : "pending",
+    rows,
+    counts: {
+      items: rows.length,
+      finished,
+      failed: rows.filter(
+        (row) =>
+          row.outcome?.kind === "error" || row.outcome?.kind === "disabled",
+      ).length,
+    },
+  };
 }
 
-test("receipt alone preserves repeated selectors and candidate evidence in result order", () => {
-  const followup = { platform: "meta", country: "US", page_id: "42", active_only: true } as const;
-  const row: Row = {
-    ...empty,
-    terminal_reason: "weak_majority",
-    coverage: null,
-    empty_evidence: null,
-    identity: {
-      status: "ambiguous",
+test("maps the versioned admission and ordered receipt, preserving duplicate positions and identity evidence", () => {
+  const ack = { ...base, items: 1, status: "pending" };
+  assert.deepEqual(parseBatchAcknowledgement(ack, 1), {
+    batch_id: base.batch_id,
+    deadline_at: base.deadline,
+    expires_at: base.expiry,
+  });
+  assert.throws(() => parseBatchAcknowledgement(ack, 2), /malformed/);
+  assert.throws(
+    () => parseBatchAcknowledgement({ ...ack, expiry: "2000-01-01T00:00:00Z" }),
+    /malformed/,
+  );
+  const followup = { page_id: "42", country: "US", active_only: true };
+  const ambiguous: Row = {
+    ...pending,
+    status: "finished",
+    outcome: {
+      kind: "error",
+      code: "ad_library_page_ambiguous",
       reason: "weak_majority",
+    },
+    identity: {
+      ...resolved,
+      status: "ambiguous",
       sample_truncated: true,
-      retry_with: followup,
+      page_id: null,
+      page_name: null,
+      follow_up: followup,
       candidates: [
-        { page_id: "42", page_name: "Acme", votes: 4, ads: 5, landing_domains: ["acme.test"] },
-        { page_id: "10", votes: 2, ads: 3 },
+        {
+          page_id: "42",
+          page_name: "Acme",
+          votes: 4,
+          ads: 5,
+          landing_domains: ["acme.test"],
+        },
       ],
     },
   };
-  const receiptOnly = receipt(
-    row,
+  const input = wire(
+    ambiguous,
     {
-      ...row,
-      selector: { kind: "domain", value: "other.test" },
-      terminal_reason: "no_votes",
-      identity: { status: "unresolved", reason: "no_votes" },
+      ...pending,
+      selector: { type: "domain", value: "other.test" },
+      status: "deferred",
     },
-    row,
-    { ...pending, status: "deferred" },
+    ambiguous,
   );
-  const data = parseBatchReceipt(JSON.parse(JSON.stringify(receiptOnly)), ack.batch_id);
-  assert.deepEqual(data, receiptOnly);
-  const text = formatBatchReceipt(data);
+  const parsed = parseBatchReceipt(input, base.batch_id);
+  assert.deepEqual(parsed.rows, input.rows);
+  assert.deepEqual(parsed.counts, {
+    pending: 0,
+    running: 0,
+    deferred: 1,
+    finished: 2,
+  });
+  const text = formatBatchReceipt(parsed);
   assert.match(
     text,
     /\[0\] meta domain="acme.test"[\s\S]+\[1\] meta domain="other.test"[\s\S]+\[2\] meta domain="acme.test"/,
   );
-  assert.match(text, /identity unresolved \(no_votes\)/);
-  assert.match(text, /sample truncated=true/);
-  assert.match(text, /Candidate 1, page_id=42 "Acme", 4 votes from 5 ads, acme.test/);
-  assert.match(text, /Candidate 2, page_id=10/);
-  assert.ok(text.includes(JSON.stringify(followup)));
+  assert.match(text, /weak_majority/);
+  assert.match(
+    text,
+    /Candidate 1, page_id=42 "Acme", 4 votes from 5 ads, acme.test/,
+  );
+  assert.match(text, /Identity sample truncated=true/);
+  assert.ok(text.includes(JSON.stringify({ platform: "meta", ...followup })));
   assert.doesNotMatch(text, /verified empty/i);
-  assert.throws(() => parseBatchReceipt(receipt({ ...row, country: "DE" })), /malformed/);
 });
 
-test("verified zeros require positive platform evidence that agrees with coverage and selector scope", () => {
+test("renders verified zeros only with positive evidence for the submitted selector", () => {
   const google: Row = {
     ...empty,
     platform: "google",
+    identity: null,
     filters: { media_type: "all" },
-    empty_evidence: "google_healthy_control",
+    verified_empty: { verified: true, evidence: "healthy_control" },
   };
   const linkedin: Row = {
     ...empty,
     platform: "linkedin",
-    filters: {},
-    selector: { kind: "keyword", value: "acme" },
-    identity: { status: "outside_scope" },
-    empty_evidence: "linkedin_no_results_marker",
+    selector: { type: "keyword", value: "Acme" },
+    identity: null,
+    filters: { payer: null },
+    verified_empty: { verified: true, evidence: "explicit_empty_marker" },
   };
-  const text = formatBatchReceipt(parseBatchReceipt(receipt(empty, google, linkedin)));
-  assert.match(text, /Verified empty for keyword="acme" in US \(linkedin_no_results_marker\)/);
-  assert.doesNotMatch(text, /Verified empty advertiser/);
-  for (const bad of [
-    { ...empty, identity: { status: "unresolved" } },
-    { ...empty, coverage: { ...coverage, cursor_available: true, exhausted: false } },
-    { ...empty, coverage: { ...coverage, exhausted: false } }, // Meta domain can hide continuation.
+  const result = formatBatchReceipt(
+    parseBatchReceipt(wire(empty, linkedin, google)),
+  );
+  assert.match(
+    result,
+    /Verified empty for keyword="Acme" in US \(explicit_empty_marker\)/,
+  );
+  for (const invalid of [
+    { ...empty, identity: null },
+    { ...empty, identity: { ...resolved, status: "unresolved" as const } },
+    { ...empty, coverage: { ...coverage, complete: false } },
     { ...google, coverage: { ...coverage, provider_total: 165 } },
-    { ...google, empty_evidence: null },
-    { ...linkedin, empty_evidence: null },
-    { ...linkedin, empty_evidence: "google_healthy_control" },
-    { ...linkedin, coverage: { ...coverage, provider_total: 165 } },
-  ] as Row[])
-    assert.throws(() => parseBatchReceipt(receipt(bad)), /malformed/);
-  for (const terminal_reason of [
-    "weak_majority",
-    "control_unavailable",
-    "zero_heading_without_marker",
-    "contradictory_total",
-    "page_not_exhausted",
-  ]) {
-    const inconclusive = { ...empty, terminal_reason, empty_evidence: null };
-    const text = formatBatchReceipt(parseBatchReceipt(receipt(inconclusive)));
-    assert.ok(text.includes(terminal_reason));
-    assert.doesNotMatch(text, /Verified empty/);
-  }
+    { ...google, verified_empty: { verified: true, evidence: "no_marker" } },
+    { ...linkedin, coverage: { ...coverage, unresolved_rows: 1 } },
+  ])
+    assert.throws(() => parseBatchReceipt(wire(invalid)), /malformed/);
+  const inconclusive = {
+    ...linkedin,
+    verified_empty: { verified: false, evidence: "no_marker" },
+  };
+  const text = formatBatchReceipt(parseBatchReceipt(wire(inconclusive)));
+  assert.match(text, /inconclusive.+no_marker/);
+  assert.doesNotMatch(text, /verified empty/i);
 });
 
-test("renders inspected denominators, advisory totals, partial page evidence and sourced previews", () => {
-  const examples = Array.from({ length: 5 }, (_, i) => ({
-    ad_id: String(i + 1),
-    source_url: `https://example.test/ads/${i + 1}`,
-  }));
+test("retains sample denominators, null fields and disclosed omissions in bounded summaries", () => {
+  const example = {
+    id: "A1",
+    format: "video",
+    cta: null,
+    headline: "Acme",
+    first_shown: null,
+    source_url: null,
+  };
   const row: Row = {
-    ...empty,
-    platform: "linkedin",
-    selector: { kind: "account_owner", value: "Acme" },
-    filters: {},
-    empty_evidence: null,
-    terminal_reason: "page_cap",
+    ...pending,
+    platform: "google",
+    filters: { media_type: "all", max_ads: 40 },
+    status: "finished",
+    outcome: { kind: "result" },
     coverage: {
       ...coverage,
       source_rows: 26,
       returned: 24,
-      dropped_rows: 1,
+      dropped: 1,
       unresolved_rows: 1,
       provider_total: 165,
-      cursor_available: true,
-      exhausted: false,
-      truncation: "page_cap",
-      details: { requested: 0, returned: 0, failed: 0 },
+      has_next_cursor: true,
+      complete: false,
+      truncation: ["page_budget"],
     },
-    sample: {
+    findings: {
       inspected: 24,
-      previewed: 5,
-      formats: { video: 24, unknown: 0 },
+      previewed: 1,
+      formats: { video: 24 },
+      ctas: null,
+      examples: [example],
+      summary_truncated: false,
+    },
+  };
+  const parsed = parseBatchReceipt(wire(row));
+  assert.equal(parsed.rows[0].findings?.examples[0].source_url, null);
+  const text = formatBatchReceipt(parsed);
+  assert.match(
+    text,
+    /26 source rows, 24 returned, 1 dropped, 1 unresolved. Provider total 165/,
+  );
+  assert.match(
+    text,
+    /Formats among 24 inspected, 24 known, 0 unknown \(video=24\)/,
+  );
+  assert.match(text, /CTAs unavailable for 24 inspected/);
+  assert.doesNotMatch(text, /https?:| · null/);
+  const bounded = {
+    ...row,
+    findings: {
+      ...row.findings!,
+      formats: { video: 7 },
       ctas: { unknown: 24 },
-      examples,
+      examples: [],
       summary_truncated: true,
     },
   };
-  const text = formatBatchReceipt(parseBatchReceipt(receipt(row)));
-  assert.match(text, /26 source rows, 24 returned, 1 dropped, 1 unresolved. Provider total 165/);
-  assert.match(text, /24 inspected, 5 previewed, summary truncated=true/);
-  assert.match(text, /CTAs among 24 inspected, 0 known, 24 unknown/);
-  assert.match(text, /Formats among 24 inspected, 24 known, 0 unknown \(video=24\)/);
-  assert.match(text, /https:\/\/example.test\/ads\/5/);
-  const historical = structuredClone(row);
-  historical.sample!.ctas = { learn_more: 18, unknown: 6 };
-  historical.coverage!.details = { requested: 24, returned: 18, failed: 6 };
-  assert.match(formatBatchReceipt(parseBatchReceipt(receipt(historical))), /18 known, 6 unknown/);
-  historical.sample!.ctas.unknown = 0;
-  assert.throws(() => parseBatchReceipt(receipt(historical)), /malformed/);
-  const dropped = {
-    ...row,
-    sample: null,
-    coverage: { ...coverage, source_rows: 2, returned: 1, unresolved_rows: 1 },
-  };
-  assert.match(
-    formatBatchReceipt(parseBatchReceipt(receipt(dropped))),
-    /2 source rows, 1 returned, 0 dropped, 1 unresolved[\s\S]+exhausted=true/,
+  const truncated = formatBatchReceipt(parseBatchReceipt(wire(bounded)));
+  assert.match(truncated, /17 omitted/);
+  assert.match(truncated, /0 previews shown/);
+  assert.match(truncated, /CTAs among 24 inspected, 0 known, 24 unknown/);
+  assert.throws(
+    () =>
+      parseBatchReceipt(
+        wire({
+          ...bounded,
+          findings: { ...bounded.findings, summary_truncated: false },
+        }),
+      ),
+    /malformed/,
   );
 });
 
-test("rejects malformed or out-of-scope receipt fields before exposing results", () => {
-  const input = receipt(pending);
-  assert.throws(() => parseBatchReceipt(input, "other-batch"), /malformed/);
-  assert.throws(
-    () => parseBatchReceipt({ ...input, counts: { ...input.counts, deferred: 1 } }),
-    /malformed/,
-  );
-  assert.throws(
-    () => parseBatchReceipt({ ...input, rows: [{ ...pending, position: 1 }] }),
-    /malformed/,
-  );
-  assert.throws(
-    () =>
-      parseBatchReceipt({ ...input, rows: [{ ...pending, terminal_reason: "verified_empty" }] }),
-    /malformed/,
-  );
-  assert.throws(
-    () => parseBatchReceipt({ ...input, rows: [{ ...pending, filters: { token: "secret" } }] }),
-    /malformed/,
-  );
+test("rejects unexpected receipt metadata, private response fields and inconsistent counts before rendering", () => {
+  const input = wire(pending);
+  assert.throws(() => parseBatchReceipt(input, "different"), /malformed/);
+  const disabled = wire({
+    ...pending,
+    status: "finished",
+    outcome: { kind: "disabled" },
+  });
+  assert.equal(parseBatchReceipt(disabled).rows[0].outcome?.kind, "disabled");
   assert.throws(
     () =>
       parseBatchReceipt({
-        ...input,
-        rows: [{ ...pending, identity: { status: "ambiguous", raw: "private" } }],
+        ...disabled,
+        counts: { ...disabled.counts, failed: 0 },
       }),
     /malformed/,
   );
-  assert.throws(() => parseBatchReceipt({ ...input, worker: "internal" }), /malformed/);
-  assert.throws(() => parseBatchReceipt({ ...input, rows: [] }), /malformed/);
-  assert.deepEqual(parseBatchAcknowledgement(ack), ack);
-  for (const bad of [
-    { ...ack, expires_at: "soon" },
-    { ...ack, expires_at: "2000-01-01T00:00:00Z" },
-    { ...ack, batch_id: "by-key/a" },
-  ]) {
-    assert.throws(() => parseBatchAcknowledgement(bad), /malformed/);
-  }
+  for (const invalid of [
+    { ...input, schema_version: "future" },
+    { ...input, status: "finished" },
+    { ...input, counts: { ...input.counts, finished: 1 } },
+    { ...input, rows: [{ ...pending, position: 1 }] },
+    { ...input, rows: [{ ...pending, filters: { token: "secret" } }] },
+    {
+      ...input,
+      rows: [{ ...pending, outcome: { kind: "result", transport: "private" } }],
+    },
+    { ...input, lease: "private" },
+  ])
+    assert.throws(() => parseBatchReceipt(invalid), /malformed/);
 });

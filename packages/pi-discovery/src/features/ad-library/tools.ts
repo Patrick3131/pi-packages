@@ -26,6 +26,8 @@ import {
 } from "./unified.js";
 import { adLibraryDefinition, type AdLibraryToolParams } from "./definitions.js";
 import { executeBatchTool } from "./batch-tool.js";
+import { registerBatchRecovery, submissionOptions } from "./batch-session.js";
+import type { BatchClientOptions } from "./batch-client.js";
 
 type Structured = NonNullable<AgentToolResult<unknown>["structuredContent"]>;
 
@@ -210,19 +212,22 @@ async function executeAdLibrarySearch(
 export async function executeAdLibrary(
   params: AdLibraryToolParams,
   signal?: AbortSignal,
+  options?: BatchClientOptions,
 ): Promise<AgentToolResult<unknown>> {
   signal?.throwIfAborted();
   if (params.platform !== undefined && !("items" in params || "receipt" in params)) {
     return executeAdLibrarySearch({ ...params, platform: params.platform }, signal);
   }
-  return executeBatchTool(params, { signal });
+  return executeBatchTool(params, { ...(options ?? ("items" in params ? submissionOptions() : {})), signal: signal ?? options?.signal });
 }
 
 export function registerAdLibrary(pi: ExtensionAPI): void {
+  registerBatchRecovery(pi);
   pi.registerTool({
     ...adLibraryDefinition,
     defaultActive: isAdLibraryEnabledByEnv(),
-    execute: (_id, params, signal) => executeAdLibrary(params, signal),
+    execute: (id, params, signal, _update, ctx) =>
+      executeAdLibrary(params, signal, params.items === undefined ? undefined : submissionOptions(ctx, id)),
     renderResult(result, { expanded }) {
       const text = result.content
         .filter((c) => c.type === "text")

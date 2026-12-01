@@ -14,7 +14,7 @@ type Tool = {
   ): Promise<AgentToolResult<unknown>>;
 };
 const registered: Tool[] = [];
-registerAdLibrary({ registerTool: (t: Tool) => registered.push(t) } as never);
+registerAdLibrary({ on() {}, registerTool: (t: Tool) => registered.push(t) } as never);
 const tool = registered.find((t) => t.name === "ad_library")!;
 async function call(params: AdLibrarySearchParams) {
   assert.ok(Check(adLibraryDefinition.parameters, params));

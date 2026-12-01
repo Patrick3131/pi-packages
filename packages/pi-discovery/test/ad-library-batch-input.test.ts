@@ -57,7 +57,7 @@ test("selectors, filters, and bounds are validated before submission", () => {
     { platform: "meta", domain: "example.com", page_id: "12" },
     { platform: "meta", keyword: "x", country: "all" },
     { platform: "google", advertiser_id: "AR123" },
-    { platform: "google", advertiser_id: "AR" + "1".repeat(63) },
+    { platform: "google", advertiser_id: "AR" + "1".repeat(33) },
     { platform: "google", domain: "example.com", keyword: "ACME" },
     { platform: "google", domain: "example.com", country: "ALL" },
     { platform: "linkedin", linkedin_url: "linkedin.com/in/example" },

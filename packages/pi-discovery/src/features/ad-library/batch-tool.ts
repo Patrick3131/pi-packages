@@ -1,8 +1,8 @@
 import type { AgentToolResult } from "@earendil-works/pi-coding-agent";
-import { readAdLibraryBatch, submitAdLibraryBatch } from "./batch-client.js";
+import { readAdLibraryBatch, submitAdLibraryBatch, type BatchClientOptions } from "./batch-client.js";
 import { formatBatchReceipt } from "./batch-receipt.js";
 import type { AdLibraryToolParams } from "./definitions.js";
-import { AdLibraryClientError, type AdLibraryOptions } from "./transport.js";
+import { AdLibraryClientError } from "./transport.js";
 
 function result(
   details: NonNullable<AgentToolResult<unknown>["structuredContent"]>,
@@ -14,7 +14,7 @@ function result(
 
 export async function executeBatchTool(
   params: AdLibraryToolParams,
-  options: AdLibraryOptions,
+  options: BatchClientOptions,
 ): Promise<AgentToolResult<unknown>> {
   try {
     if (Object.keys(params).length !== 1) throw new AdLibraryClientError("invalid_request");
@@ -31,8 +31,9 @@ export async function executeBatchTool(
   } catch (error) {
     if (!(error instanceof AdLibraryClientError)) throw error;
     const message = error.code === "batch_not_supported" ? "This Discovery service does not provide batch submission."
+      : error.code === "batch_disabled" ? "Discovery has disabled new Ad Library batches."
       : error.code === "batch_unavailable" ? "The receipt is unknown or has expired."
-      : error.code === "submission_unconfirmed" ? "Submission unconfirmed. The batch may still run. Submitting again could repeat the searches."
+      : error.code === "submission_unconfirmed" ? "Submission unconfirmed. Pi will check again on the next turn. Starting a new batch could repeat the searches."
       : error.code === "invalid_request" ? "Pass a platform and its selectors, 1–24 first-page lookups in items, or a receipt alone."
       : `Ad Library batch request failed (${error.code}).`;
     return result({ status: "error", error: { code: error.code } }, message, true);

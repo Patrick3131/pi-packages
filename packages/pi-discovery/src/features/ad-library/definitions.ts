@@ -21,7 +21,7 @@ export const adLibraryDefinition = {
   ...adLibrarySearchDefinition,
   description: "Search the Meta, LinkedIn and Google ad libraries. Use items for a batch of first-page lookups, receipt to read batch results, or platform for an individual search, pagination or a LinkedIn ad detail.",
   promptGuidelines: [
-    "After submitting items, read the returned receipt. A submission_unconfirmed error means the batch may still run. Resubmitting can duplicate searches.",
+    "After submitting items, read the returned receipt. If submission is unconfirmed, Pi checks the original submission again on the next turn. Starting a new batch can repeat searches.",
     "Report verified zeros only for the corresponding selector and filters. Label unsubmitted comparisons as not queried, and report sample findings against the number inspected.",
   ],
   parameters,

@@ -43,6 +43,7 @@ back unchanged. The response keeps the original selector, filters and effective
 request arguments for that next call.
 Meta domain lookup is single-pass. Start a page ID search to paginate.
 Unlike Meta, a Google domain search continues through its own cursor.
+
 ### Batch lookups
 
 Pass `items` to `ad_library` to submit up to 24 first-page lookups together. Each item takes its platform's selectors and filters. For example:
@@ -51,9 +52,11 @@ Pass `items` to `ad_library` to submit up to 24 first-page lookups together. Eac
 {"items":[{"platform":"meta","domain":"example.com"},{"platform":"linkedin","account_owner":"Example"}]}
 ```
 
-Pi returns a receipt and its expiry in the tool result. The proposed service defaults give the batch five minutes to run and another 15 minutes for reading results. Pass `{"receipt":"<receipt>"}` to read the latest results, including any completed rows while other lookups are waiting. Each row keeps its submitted position, even for repeated lookups. A verified zero applies only to its selector and filters. Format and call-to-action breakdowns count the inspected ads, and the provider's library total is reported separately.
+Pi returns a receipt and its expiry in the tool result. By default Discovery gives the batch five minutes to run and another 15 minutes for reading results. Pass `{"receipt":"<receipt>"}` to read the latest results, including any completed rows while other lookups are waiting. Each row keeps its submitted position, even for repeated lookups. A verified zero applies only to its selector and filters. Format and call-to-action breakdowns count the inspected ads, and the provider's library total is reported separately.
 
-If submission is interrupted before Pi receives its receipt, Pi reports `submission_unconfirmed`. The service may already be running that batch. Starting another batch can repeat the work. Save the receipt to read it from another session before expiry. Anyone who can reach the private Discovery service and has the receipt can read its results.
+Pi saves the request privately before submitting. If the reply is lost, it checks whether Discovery accepted the original batch. After a Pi restart, enable Ad Library in the same project and send a prompt to receive any recovered receipt. An early miss stays pending until the next check or expiry. Starting a new batch is an explicit action and can repeat searches.
+
+The agent sees the receipt and can read it from another session before expiry. Treat it as private because anyone with the receipt and access to the private service can read the batch. The submission key stays inside Pi and Discovery.
 
 Batch lookups require Discovery's batch API. Use individual searches for pagination and optional ad details.
 

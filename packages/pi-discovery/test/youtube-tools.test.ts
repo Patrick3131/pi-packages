@@ -62,6 +62,7 @@ function register(env: NodeJS.ProcessEnv = {}): Registered[] {
   const registered: Registered[] = [];
   try {
     discovery({
+      on() {},
       registerTool: (tool: Registered) => registered.push(tool),
     } as unknown as import("@earendil-works/pi-coding-agent").ExtensionAPI);
   } finally {

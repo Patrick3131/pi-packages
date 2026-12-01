@@ -36,11 +36,10 @@ The shared answer descriptor explains question/instructions, returned-source cap
 ## Ad Library
 
 The tool accepts an ordered `items` array for batch submission or a `receipt` alone for polling.
-Submission uses one `POST /v1/ad-library/batches` with a fresh UUID in the `Idempotency-Key` header.
-A lost or malformed acknowledgement returns `submission_unconfirmed`. Pi issues no automatic replay.
-The receipt reader uses `GET /v1/ad-library/batches/receipt` with the opaque ID in the `Batch-Receipt`
-header so request URLs can be logged without recording the ID. The service and any intermediaries
-must redact the header. Discovery must implement this fixed read route for the pilot.
+Pi persists each logical submission in its agent directory, scoped to the project and Discovery origin, before sending one `POST /v1/ad-library/batches` with a private `Idempotency-Key`. A repeated tool call can recover its original receipt. Separate tool calls can intentionally submit identical selectors. After an ambiguous reply, Pi performs bounded reads at `GET /v1/ad-library/batches/by-key` using the same header. With Ad Library active, the next prompt in the project recovers undelivered receipts, including submissions interrupted by a process exit. Receipt reads use `GET /v1/ad-library/batches/receipt` with the `Batch-Receipt` header. The private headers must be redacted by infrastructure logging.
+
+A missed acknowledgement stays pending for the recovery window. When it cannot confirm admission, Pi reports `submission_unconfirmed`. Redis owns the original work and read deadlines. A live Pi process retires private journal entries at expiry. If Pi exits, the next use of the project's journal removes expired records. A receipt can still be present in a Pi transcript after its server-side expiry.
+
 The acknowledgement and evidence schemas are in `batch-receipt.ts`; the contract fixtures cover
 partial receipts, duplicates, unresolved identities and the evidence required to verify a zero.
 

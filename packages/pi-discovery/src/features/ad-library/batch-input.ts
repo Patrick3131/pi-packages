@@ -34,7 +34,7 @@ const linkedinItem = Type.Object({
 
 const googleItem = Type.Object({
   platform: Type.Literal("google"),
-  advertiser_id: google.advertiser_id,
+  advertiser_id: Type.Optional(Type.String({ pattern: "^AR[0-9]{6,32}$", maxLength: 34 })),
   domain: google.domain,
   country: Type.Optional(Type.String({ pattern: "^([A-Za-z]{2}|[Aa][Nn][Yy][Ww][Hh][Ee][Rr][Ee])$" })),
   media_type: google.media_type,

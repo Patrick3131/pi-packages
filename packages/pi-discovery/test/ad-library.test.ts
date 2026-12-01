@@ -308,6 +308,7 @@ test("native structured output preserves full ads and normal resolution outcomes
   assert.equal((success.structuredContent as {response:{ ads: unknown[] }}).response.ads.length, 1);
   const definitions: Array<{ name: string; outputSchema: unknown }> = [];
   registerAdLibrary({
+    on() {},
     registerTool: (d: { name: string; outputSchema: unknown }) =>
       definitions.push(d),
   } as never);
@@ -428,7 +429,7 @@ test("Meta keyword and domain searches disclose an adjusted cap and check the re
       typeof import("../src/features/ad-library/tools.js").executeAdLibrary
     >>>;
   }> = [];
-  registerAdLibrary({ registerTool: (d: (typeof definitions)[number]) => definitions.push(d) } as never);
+  registerAdLibrary({ on() {}, registerTool: (d: (typeof definitions)[number]) => definitions.push(d) } as never);
   const adjustment = { requested: 5, effective: 10 };
   const ads = Array.from({ length: 10 }, (_, i) => ({
     ...result.ads[0],

@@ -24,6 +24,7 @@ type Tool = {
 function tool(): Tool {
   const tools: Tool[] = [];
   discovery({
+    on() {},
     registerTool: (entry: Tool) => tools.push(entry),
   } as unknown as ExtensionAPI);
   const reddit = tools.find((entry) => entry.name === "reddit");
