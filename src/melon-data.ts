@@ -176,7 +176,7 @@ export type {
 export {
   adLibraryDefinition,
   type AdLibraryToolParams,
-} from "../packages/pi-discovery/src/features/ad-library/unified.js";
+} from "../packages/pi-discovery/src/features/ad-library/definitions.js";
 export {
   searchGoogleAds,
   formatGoogleAds,

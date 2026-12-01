@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import { WebAnswerClientError } from "./features/web-answer/errors.js";
 import { AMAZON_DEFAULT_HTTP_TIMEOUT_MS } from "./features/amazon/types.js";
 import { DEFAULT_ENGINES, DEFAULT_SEARXNG_URL } from "./features/web-search/types.js";
@@ -107,26 +106,6 @@ export function resolveAdLibraryConfig(env: NodeJS.ProcessEnv = process.env): {
   )
     throw new Error("Invalid ad library timeout.");
   return { baseUrl, timeoutMs };
-}
-
-/**
- * On-disk journal for Ad Library batch submissions: Pi records the idempotency
- * key and normalized request before the first send, so a crash after admission
- * recovers through the keyed lookup instead of re-admitting. The location
- * mirrors the crawl4ai output-dir mechanism: a default relative directory with
- * an environment override.
- */
-export const DEFAULT_DISCOVERY_OUTPUT_DIR = "./output-discovery";
-export const AD_LIBRARY_BATCH_JOURNAL_DIRNAME = "ad-library-batches";
-
-export function resolveAdLibraryJournalDir(
-  env: NodeJS.ProcessEnv = process.env,
-): string {
-  const raw = env.DISCOVERY_OUTPUT_DIR?.trim();
-  return join(
-    raw || DEFAULT_DISCOVERY_OUTPUT_DIR,
-    AD_LIBRARY_BATCH_JOURNAL_DIRNAME,
-  );
 }
 
 /** HTTP timeout floor for the social routes; raised automatically for long samples. */

@@ -308,17 +308,16 @@ test("native structured output preserves full ads and normal resolution outcomes
   assert.equal((success.structuredContent as {response:{ ads: unknown[] }}).response.ads.length, 1);
   const definitions: Array<{ name: string; outputSchema: unknown }> = [];
   registerAdLibrary({
+    on() {},
     registerTool: (d: { name: string; outputSchema: unknown }) =>
       definitions.push(d),
   } as never);
-  // The batch tool registers alongside the single-search tool.
-  assert.equal(definitions.length, 2);
+  assert.equal(definitions.length, 1);
   assert.ok(definitions.every((d) => d.outputSchema));
-  const single = definitions.find((d) => d.name === "ad_library")!;
   const { Check } = await import("typebox/value");
   assert.ok(
     Check(
-      single.outputSchema as import("typebox").TSchema,
+      definitions[0].outputSchema as import("typebox").TSchema,
       success.structuredContent,
     ),
   );
@@ -430,7 +429,7 @@ test("Meta keyword and domain searches disclose an adjusted cap and check the re
       typeof import("../src/features/ad-library/tools.js").executeAdLibrary
     >>>;
   }> = [];
-  registerAdLibrary({ registerTool: (d: (typeof definitions)[number]) => definitions.push(d) } as never);
+  registerAdLibrary({ on() {}, registerTool: (d: (typeof definitions)[number]) => definitions.push(d) } as never);
   const adjustment = { requested: 5, effective: 10 };
   const ads = Array.from({ length: 10 }, (_, i) => ({
     ...result.ads[0],

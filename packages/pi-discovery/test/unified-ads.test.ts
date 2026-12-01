@@ -2,29 +2,27 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Check } from "typebox/value";
 import { registerAdLibrary } from "../src/features/ad-library/tools.js";
-import {
-  adLibraryDefinition,
-  type AdLibraryToolParams,
-} from "../src/features/ad-library/unified.js";
+import { adLibraryDefinition } from "../src/features/ad-library/definitions.js";
+import type { AdLibrarySearchParams } from "../src/features/ad-library/unified.js";
 import type { AgentToolResult } from "@earendil-works/pi-coding-agent";
 
 type Tool = {
   name: string;
   execute(
     id: string,
-    args: AdLibraryToolParams,
+    args: AdLibrarySearchParams,
   ): Promise<AgentToolResult<unknown>>;
 };
 const registered: Tool[] = [];
-registerAdLibrary({ registerTool: (t: Tool) => registered.push(t) } as never);
+registerAdLibrary({ on() {}, registerTool: (t: Tool) => registered.push(t) } as never);
 const tool = registered.find((t) => t.name === "ad_library")!;
-async function call(params: AdLibraryToolParams) {
+async function call(params: AdLibrarySearchParams) {
   assert.ok(Check(adLibraryDefinition.parameters, params));
   const result = await tool.execute("test", params);
   assert.ok(Check(adLibraryDefinition.outputSchema, result.structuredContent));
   return {
     data: result.structuredContent as {
-      next_request?: AdLibraryToolParams;
+      next_request?: AdLibrarySearchParams;
       response?: { ads: unknown[] };
       status: string;
     },
@@ -90,7 +88,7 @@ test("registered tool round-trips provider defaults, filters, and opaque cursors
       active_only: body.active_only,
     });
   });
-  const cases: AdLibraryToolParams[] = [
+  const cases: AdLibrarySearchParams[] = [
     { platform: "meta", keyword: "test", active_only: false },
     { platform: "meta", page_id: "123", max_ads: 48 },
     {

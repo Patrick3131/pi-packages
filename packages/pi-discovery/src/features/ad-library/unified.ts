@@ -130,8 +130,8 @@ const parameters = Type.Object(
   { additionalProperties: false },
 );
 
-export type AdLibraryToolParams = Static<typeof parameters>;
-export const adLibraryDefinition = {
+export type AdLibrarySearchParams = Static<typeof parameters>;
+export const adLibrarySearchDefinition = {
   name: "ad_library",
   label: "Ad Library",
   description:
@@ -159,7 +159,7 @@ export const adLibraryDefinition = {
   }),
 };
 
-export function inputCorrection(p: AdLibraryToolParams): string | undefined {
+export function inputCorrection(p: AdLibrarySearchParams): string | undefined {
   if (p.ad_id !== undefined) {
     if (
       p.platform !== "linkedin" ||

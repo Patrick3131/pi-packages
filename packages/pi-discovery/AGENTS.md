@@ -1,6 +1,6 @@
 ---
 owner: repo-maintainers
-last_verified: 2026-11-26
+last_verified: 2026-12-01
 applies_to: packages/pi-discovery/**
 inherits_from: ../../AGENTS.md
 canonical_for: pi-discovery package conventions
@@ -50,7 +50,12 @@ keeps search evidence distinct from citations and never retries. Auth is server-
 
 Keep the default HTTP timeout above the maximum exposed server budget. Queue
 waiting belongs to the total request deadline; execution is separately bounded
-by the service. Do not add client retries or admission predictions.
+by the service. Submit each logical operation once. Batch recovery may retry a read-only lookup within the original retention window.
+
+The Ad Library batch workflow accepts 1–24 first-page items and explicit receipt reads.
+Keep routing, credentials and worker internals in Discovery. Validate bounded receipts
+before projecting evidence into Pi text and structured output. Preserve submitted positions,
+identity uncertainty and the denominator for every sampled finding. Journal each batch before dispatch. Recover interrupted admissions using the same private key and disclose only the receipt in Pi output.
 
 The LinkedIn client shares the Ad Library gate and transport. Preserve its 24-ad page minimum, opaque cursor, provider identity and nullable transparency fields.
 

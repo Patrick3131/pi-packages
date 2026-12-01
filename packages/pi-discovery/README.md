@@ -33,7 +33,7 @@ are removed; update callers to DISCOVERY_WEB_SEARCH_ENABLED.
 
 ## Ad Library
 
-Use `ad_library` with a required `platform`. For example,
+For an individual lookup, pass `platform` to `ad_library`. For example,
 `{"platform":"meta","domain":"example.com"}` resolves an advertiser,
 `{"platform":"linkedin","account_owner":"Microsoft"}` searches by account
 name and `{"platform":"google","domain":"example.com"}` sweeps Google's
@@ -43,6 +43,23 @@ back unchanged. The response keeps the original selector, filters and effective
 request arguments for that next call.
 Meta domain lookup is single-pass. Start a page ID search to paginate.
 Unlike Meta, a Google domain search continues through its own cursor.
+
+### Batch lookups
+
+Pass `items` to `ad_library` to submit up to 24 first-page lookups together. Each item takes its platform's selectors and filters. For example:
+
+```json
+{"items":[{"platform":"meta","domain":"example.com"},{"platform":"linkedin","account_owner":"Example"}]}
+```
+
+Pi returns a receipt and its expiry in the tool result. By default Discovery gives the batch five minutes to run and another 15 minutes for reading results. Pass `{"receipt":"<receipt>"}` to read the latest results, including any completed rows while other lookups are waiting. Each row keeps its submitted position, even for repeated lookups. A verified zero applies only to its selector and filters. Format and call-to-action breakdowns count the inspected ads, and the provider's library total is reported separately.
+
+Pi saves the request privately before submitting. If the reply is lost, it checks whether Discovery accepted the original batch. After a Pi restart, enable Ad Library in the same project and send a prompt to receive any recovered receipt. An early miss stays pending until the next check or expiry. Starting a new batch is an explicit action and can repeat searches.
+
+The agent sees the receipt and can read it from another session before expiry. Treat it as private because anyone with the receipt and access to the private service can read the batch. The submission key stays inside Pi and Discovery.
+
+Batch lookups require Discovery's batch API. Use individual searches for pagination and optional ad details.
+
 ### LinkedIn
 
 Enable `ad_library` with `DISCOVERY_AD_LIBRARY_ENABLED=1` or select
@@ -417,20 +434,3 @@ For indexed snippets, Pi displays the matching comment or post permalink.
 When an index engine failed, the preview flags incomplete coverage.
 
 For one known LinkedIn ad, use `ad_library` with `{"platform":"linkedin","ad_id":"1350063876"}`. The structured result contains `response.ad`. A failed continuation can return `next_request` for manual retry with the same filters and token.
-
-### Batches
-
-Use `ad_library_batch` with `items` (1–24 first-page lookups across meta,
-linkedin and google) to submit one bounded batch. The client generates the
-idempotency key, records it with the normalized request in an on-disk journal
-under `$DISCOVERY_OUTPUT_DIR` (default `./output-discovery/ad-library-batches`)
-BEFORE the first send, and recovers a lost submission through the read-only
-keyed lookup — the same items are never re-submitted with a fresh key. An early
-lookup miss retries read-only for a bounded window; a miss past the receipt
-expiry surfaces a typed failure. `batch_id` or `submission_key` re-calls are
-explicit reads that never start a scan. Rows keep their original positions and
-carry per-item evidence: identity resolution with ranked candidates and a
-tentative page-id follow-up, search coverage with inspected and previewed
-counts, verified-empty verdicts with their own evidence kind, and at most five
-examples with source links. Each row is a first-page sample, not total active
-inventory.

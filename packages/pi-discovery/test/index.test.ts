@@ -123,6 +123,7 @@ test("B adapter: typed failure isError and caller cancellation is rethrown", asy
   };
   const registered: Call[] = [];
   discovery({
+    on() {},
     registerTool: (tool: Call) => registered.push(tool),
   } as unknown as import("@earendil-works/pi-coding-agent").ExtensionAPI);
   const answer = registered.find((t) => t.name === "web_answer")!;

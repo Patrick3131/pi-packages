@@ -62,6 +62,7 @@ function register(env: NodeJS.ProcessEnv = {}): Registered[] {
   const registered: Registered[] = [];
   try {
     discovery({
+      on() {},
       registerTool: (tool: Registered) => registered.push(tool),
     } as unknown as import("@earendil-works/pi-coding-agent").ExtensionAPI);
   } finally {
@@ -97,7 +98,6 @@ test("registers the social tools alongside default-on YouTube tools", () => {
     registered.map((tool) => tool.name),
     [
       "ad_library",
-      "ad_library_batch",
       "amazon_new_releases",
       "amazon_search",
       "amazon_product",

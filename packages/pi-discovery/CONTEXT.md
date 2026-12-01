@@ -1,6 +1,6 @@
 ---
 owner: repo-maintainers
-last_verified: 2026-11-26
+last_verified: 2026-12-01
 applies_to: packages/pi-discovery/**
 inherits_from: ../../CONTEXT.md
 canonical_for: pi-discovery architecture
@@ -34,6 +34,14 @@ timeout overrides must still exceed the requested server budget by five seconds.
 The shared answer descriptor explains question/instructions, returned-source cap and total server budget. It supports URL discovery without requiring a separate raw-search tool in every consumer.
 
 ## Ad Library
+
+The tool accepts an ordered `items` array for batch submission or a `receipt` alone for polling.
+Pi persists each logical submission in its agent directory, scoped to the project and Discovery origin, before sending one `POST /v1/ad-library/batches` with a private `Idempotency-Key`. A repeated tool call can recover its original receipt. Separate tool calls can intentionally submit identical selectors. After an ambiguous reply, Pi performs bounded reads at `GET /v1/ad-library/batches/by-key` using the same header. With Ad Library active, the next prompt in the project recovers undelivered receipts, including submissions interrupted by a process exit. Receipt reads use `GET /v1/ad-library/batches/receipt` with the `Batch-Receipt` header. The private headers must be redacted by infrastructure logging.
+
+A missed acknowledgement stays pending for the recovery window. When it cannot confirm admission, Pi reports `submission_unconfirmed`. Redis owns the original work and read deadlines. A live Pi process retires private journal entries at expiry. If Pi exits, the next use of the project's journal removes expired records. A receipt can still be present in a Pi transcript after its server-side expiry.
+
+The acknowledgement and evidence schemas are in `batch-receipt.ts`; the contract fixtures cover
+partial receipts, duplicates, unresolved identities and the evidence required to verify a zero.
 
 `ad_library` routes by platform. A Meta search accepts exactly one keyword,
 domain or page_id and defaults to 10 ads. LinkedIn defaults to 24 ads and
