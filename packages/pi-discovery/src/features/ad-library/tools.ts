@@ -21,15 +21,16 @@ import {
   isUnconfirmedGoogleReplay,
 } from "./platforms/google/client.js";
 import {
-  adLibraryDefinition,
   inputCorrection,
-  type AdLibraryToolParams,
+  type AdLibrarySearchParams,
 } from "./unified.js";
+import { adLibraryDefinition, type AdLibraryToolParams } from "./definitions.js";
+import { executeBatchTool } from "./batch-tool.js";
 
 type Structured = NonNullable<AgentToolResult<unknown>["structuredContent"]>;
 
-export async function executeAdLibrary(
-  params: AdLibraryToolParams,
+async function executeAdLibrarySearch(
+  params: AdLibrarySearchParams,
   signal?: AbortSignal,
 ): Promise<AgentToolResult<unknown>> {
   signal?.throwIfAborted();
@@ -206,6 +207,17 @@ export async function executeAdLibrary(
     };
   }
 }
+export async function executeAdLibrary(
+  params: AdLibraryToolParams,
+  signal?: AbortSignal,
+): Promise<AgentToolResult<unknown>> {
+  signal?.throwIfAborted();
+  if (params.platform !== undefined && !("items" in params || "receipt" in params)) {
+    return executeAdLibrarySearch({ ...params, platform: params.platform }, signal);
+  }
+  return executeBatchTool(params, { signal });
+}
+
 export function registerAdLibrary(pi: ExtensionAPI): void {
   pi.registerTool({
     ...adLibraryDefinition,

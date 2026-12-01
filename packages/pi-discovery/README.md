@@ -33,7 +33,7 @@ are removed; update callers to DISCOVERY_WEB_SEARCH_ENABLED.
 
 ## Ad Library
 
-Use `ad_library` with a required `platform`. For example,
+For an individual lookup, pass `platform` to `ad_library`. For example,
 `{"platform":"meta","domain":"example.com"}` resolves an advertiser,
 `{"platform":"linkedin","account_owner":"Microsoft"}` searches by account
 name and `{"platform":"google","domain":"example.com"}` sweeps Google's
@@ -43,6 +43,20 @@ back unchanged. The response keeps the original selector, filters and effective
 request arguments for that next call.
 Meta domain lookup is single-pass. Start a page ID search to paginate.
 Unlike Meta, a Google domain search continues through its own cursor.
+### Batch lookups
+
+Pass `items` to `ad_library` to submit up to 24 first-page lookups together. Each item takes its platform's selectors and filters. For example:
+
+```json
+{"items":[{"platform":"meta","domain":"example.com"},{"platform":"linkedin","account_owner":"Example"}]}
+```
+
+Pi returns a receipt and its expiry in the tool result. The proposed service defaults give the batch five minutes to run and another 15 minutes for reading results. Pass `{"receipt":"<receipt>"}` to read the latest results, including any completed rows while other lookups are waiting. Each row keeps its submitted position, even for repeated lookups. A verified zero applies only to its selector and filters. Format and call-to-action breakdowns count the inspected ads, and the provider's library total is reported separately.
+
+If submission is interrupted before Pi receives its receipt, Pi reports `submission_unconfirmed`. The service may already be running that batch. Starting another batch can repeat the work. Save the receipt to read it from another session before expiry. Anyone who can reach the private Discovery service and has the receipt can read its results.
+
+Batch lookups require Discovery's batch API. Use individual searches for pagination and optional ad details.
+
 ### LinkedIn
 
 Enable `ad_library` with `DISCOVERY_AD_LIBRARY_ENABLED=1` or select
