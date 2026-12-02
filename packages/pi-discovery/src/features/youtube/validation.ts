@@ -480,7 +480,6 @@ export function parseYoutubeTranscriptResponse(
     !YOUTUBE_LANGUAGE.test(data.language) ||
     !["manual", "asr"].includes(String(data.language_kind)) ||
     !Array.isArray(data.available_languages) ||
-    data.available_languages.length > 100 ||
     !data.available_languages.every(
       (entry) => typeof entry === "string" && YOUTUBE_LANGUAGE.test(entry),
     ) ||

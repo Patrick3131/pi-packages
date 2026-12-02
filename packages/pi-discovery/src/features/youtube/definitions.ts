@@ -80,7 +80,7 @@ const transcriptResponseSchema = Type.Object(
     duration_s: nullableCount,
     language: Type.String(),
     language_kind: Type.Union([Type.Literal("manual"), Type.Literal("asr")]),
-    available_languages: Type.Array(Type.String(), { maxItems: 100 }),
+    available_languages: Type.Array(Type.String()),
     segments: Type.Array(transcriptSegmentSchema),
     text: nullableText,
     truncated: Type.Boolean(),
