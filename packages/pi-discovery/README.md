@@ -262,7 +262,7 @@ project `.pi/tools.json` false to opt out.
 | -------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `youtube_search`     | POST /v1/youtube/search     | query 1–200 chars; max_results 1–20; language/region; timeout_ms 5000–30000                                                                                        |
 | `youtube_channel`    | POST /v1/youtube/channel    | exactly one channel_id, handle or strict channel URL initially; or channel_id + cursor; language/region; timeout_ms 5000–30000; no max_videos                      |
-| `youtube_transcript` | POST /v1/youtube/transcript | exactly one video_id or YouTube URL; language; format text (default)/segments; max_chars 1000–300000, honoured exactly; start_ms 0–86400000; timeout_ms 5000–30000 |
+| `youtube_transcript` | POST /v1/youtube/transcript | exactly one video_id or YouTube URL; language; format text (default)/segments; max_chars 1000–300000; start_ms 0–86400000; timeout_ms 5000–30000 |
 | `youtube_video`      | POST /v1/youtube/video      | exactly one video_id or YouTube URL; timeout_ms 5000–30000; no batch selector                                                                                      |
 
 `youtube_video` returns one video's exact ISO 8601 `published_at`, description,
@@ -295,13 +295,12 @@ Transcripts resolve `video_id` or `watch?v=`, `/shorts/`, `/embed/` and
 the server serves the video's original audio track, then English, then the first
 manual track, and the tool prints a mismatch line when an explicitly requested
 language was unavailable. `format` defaults to `text`, because timings make a
-segment response about six times larger. `max_chars` is honoured exactly: the
-text default is 300000 (the server cap, i.e. the whole transcript in one call)
-and the segment default is 12000. The first line says `FULL n chars` or
-`PARTIAL n of m chars (p%)` with the resume `start_ms`, so a partial read is
-never mistaken for the whole episode; segment and text windows still contain
-whole segments only, and an empty window after the last segment is valid and
-complete.
+segment response about six times larger. The window defaults to 300000 Unicode
+code points for text and 12000 for segments, counting one space between segments.
+The first timestamp group stays whole even when it exceeds `max_chars`.
+The first line says `FULL n chars` or `PARTIAL n of m chars (p%)` with the
+resume `start_ms`. An empty window after the last segment is valid and complete.
+Pi reads up to 64 MiB of decoded HTTP response data per transcript.
 
 `DISCOVERY_YOUTUBE_TIMEOUT_MS` is a 40000 ms floor. Omitted tool timeouts resolve
 to 30000 ms, and the HTTP budget is `max(floor, effective server budget + 10000)`.

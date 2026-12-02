@@ -68,6 +68,32 @@ function serverFailure(response: Response, data: unknown): YoutubeClientError {
   );
 }
 
+// Discovery bounds timedtext at 8 MB decoded. A timed segment per short caption
+// can expand that input substantially when rendered as JSON with timing fields.
+const TRANSCRIPT_BODY_BYTES = 64 * 1024 * 1024;
+
+async function readTranscriptJson(response: Response): Promise<unknown> {
+  const reader = response.body?.getReader();
+  if (!reader) throw new YoutubeClientError("malformed");
+  const chunks: Uint8Array[] = [];
+  let bytes = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > TRANSCRIPT_BODY_BYTES) {
+        await reader.cancel();
+        throw new YoutubeClientError("malformed");
+      }
+      chunks.push(value);
+    }
+    return JSON.parse(new TextDecoder().decode(Buffer.concat(chunks, bytes)));
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 /**
  * One HTTP exchange per call: no client retries, no admission prediction and no
  * health probe. Caller abort wins and stays AbortError; the owned timer covers
@@ -114,7 +140,9 @@ async function requestYoutube(
     );
     let data: unknown;
     try {
-      data = await response.json();
+      data = request.endpoint === "/v1/youtube/transcript"
+        ? await readTranscriptJson(response)
+        : await response.json();
     } catch {
       if (response.ok) throw new YoutubeClientError("malformed");
     }

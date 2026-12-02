@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Check } from "typebox/value";
 import {
   getYoutubeChannel,
   getYoutubeTranscript,
@@ -647,6 +648,49 @@ test("transcript validation and output count Unicode code points in both formats
       malformed,
     );
   }
+});
+
+test("transcript reads preserve complete timestamp groups and uncached event counts", async () => {
+  const grouped = [
+    { start_ms: 0, duration_ms: 10, text: "🚀".repeat(150000) },
+    { start_ms: 0, duration_ms: 15, text: "b".repeat(150000) },
+  ];
+  const events = Array.from({ length: 20001 }, (_, start_ms) => ({
+    start_ms, duration_ms: 1, text: "x",
+  }));
+  for (const body of [
+    { ...textResponse, text: grouped.map((row) => row.text).join(" "),
+      returned_chars: 300001, total_chars: 300006, truncated: true, next_start_ms: 15 },
+    { ...segmentResponse, segments: grouped,
+      returned_chars: 300001, total_chars: 300006, truncated: true, next_start_ms: 15 },
+    { ...segmentResponse, segments: events, returned_chars: 40001, total_chars: 40001 },
+  ]) {
+    const format = body.text === null ? "segments" : "text";
+    const result = await getYoutubeTranscript({ video_id: body.video_id, format }, {
+      env: {}, fetch: recordingFetch(body).fetch,
+    });
+    assert.deepEqual(result, body);
+    assert.ok(Check(youtubeTranscriptDefinition.outputSchema!, { status: "ok", response: result }));
+    const legacy = { ...body, returned_chars: undefined, total_chars: undefined };
+    assert.deepEqual(parseYoutubeTranscriptResponse(legacy, { format }), legacy);
+  }
+});
+
+test("oversized chunked transcript bodies are cancelled before parsing", async () => {
+  const chunk = new Uint8Array(1024 * 1024);
+  let cancelled = false;
+  let delivered = 0;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (delivered++ < 66) controller.enqueue(chunk);
+      else controller.close();
+    },
+    cancel() { cancelled = true; },
+  });
+  await assert.rejects(getYoutubeTranscript({ video_id: textResponse.video_id }, {
+    env: {}, fetch: async () => new Response(body),
+  }), malformed);
+  assert.ok(cancelled);
 });
 
 test("parsers accept the documented shapes and reject format mismatches", () => {

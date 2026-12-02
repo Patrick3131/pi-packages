@@ -1,4 +1,4 @@
-import { codePoints, transcriptLength } from "./transcript-length.js";
+import { transcriptLength } from "./transcript-length.js";
 import { YoutubeClientError } from "./errors.js";
 import {
   YOUTUBE_CHANNEL_ID,
@@ -453,8 +453,7 @@ function parseSegment(value: unknown): YoutubeTranscriptSegment {
     !isRecord(value) ||
     !isCount(value.start_ms) ||
     !isCount(value.duration_ms) ||
-    typeof value.text !== "string" ||
-    codePoints(value.text) > 100000
+    typeof value.text !== "string"
   )
     return malformed();
   return value as unknown as YoutubeTranscriptSegment;
@@ -488,9 +487,7 @@ export function parseYoutubeTranscriptResponse(
     new Set(data.available_languages).size !==
       data.available_languages.length ||
     !Array.isArray(data.segments) ||
-    data.segments.length > 20000 ||
     !isNullableText(data.text) ||
-    (data.text !== null && codePoints(data.text) > YOUTUBE_MAX_MAX_CHARS) ||
     typeof data.truncated !== "boolean" ||
     typeof data.cached !== "boolean" ||
     (data.window_start_ms !== undefined &&

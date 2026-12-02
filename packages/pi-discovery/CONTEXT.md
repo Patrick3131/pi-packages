@@ -130,7 +130,7 @@ or a project tool selection turns them off.
 
 `src/features/youtube/validation.ts` mirrors the server selector rules and validates every
 success response: canonical watch URLs/thumbnail hosts, video id, language tags,
-segment bounds, unique available languages and exactly one rendering (segments or
+nonnegative segment timings, unique available languages and exactly one rendering (segments or
 text, never both). The client posts once with `redirect: error`, uses a
 `DISCOVERY_YOUTUBE_TIMEOUT_MS` floor of 40000 ms or `max(floor, server budget +
 10000)`, never retries and never probes health. Caller abort stays `AbortError`.
@@ -138,8 +138,10 @@ A 404 no-captions/unavailable is a typed `not_found`; disabled, queue-full,
 blocked, upstream and timeout failures keep sanitized codes/reasons and an
 advisory Retry-After.
 
-Model-visible text is capped at 12000 characters (30-segment/8000-character
-transcript preview); native structured output keeps the complete API response.
+Transcript windows preserve complete timestamp groups. Pi limits the decoded
+HTTP transcript response to 64 MiB before parsing. Joined text is shown in full,
+timed segments have a bounded text preview, and native structured output keeps
+the complete API response.
 Harness-neutral exports live in `src/features/youtube/client.ts` and `src/features/youtube/format.ts`; the
 root Melon Data entry re-exports the clients, formatters, error, types and tool
 definitions.

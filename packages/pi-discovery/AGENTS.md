@@ -113,9 +113,11 @@ YouTube URL and returns typed segments or joined text. The HTTP budget is
 max(40000ms floor, effective server budget + 10000ms). No client retries, session
 rotation, direct YouTube egress or health probing. A 404 no-captions/unavailable
 is `status: not_found` and is not a retry signal; 401/429/502/504 keep sanitized
-codes, reasons and Retry-After. Model-visible text stays under 12000 characters
-while structured output keeps every returned segment/result. Never log or return
-a caption URL or provider prose. The transcript API measures returned and total characters in Unicode code points, counting one space between rendered segments.
+codes, reasons and Retry-After. Show joined transcript text in full and keep every
+returned segment in structured output. Never log or return a caption URL or
+provider diagnostics. The transcript API counts Unicode code points, including one
+space between rendered segments. The first timestamp group can exceed the requested
+window. Bound the decoded HTTP body before parsing.
 
 The default-active `reddit` tool covers four on-demand read actions. Use Discovery only,
 preserve source and canonical citation URLs, and keep the full returned data in

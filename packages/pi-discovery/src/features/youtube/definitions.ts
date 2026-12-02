@@ -81,7 +81,7 @@ const transcriptResponseSchema = Type.Object(
     language: Type.String(),
     language_kind: Type.Union([Type.Literal("manual"), Type.Literal("asr")]),
     available_languages: Type.Array(Type.String(), { maxItems: 100 }),
-    segments: Type.Array(transcriptSegmentSchema, { maxItems: 20000 }),
+    segments: Type.Array(transcriptSegmentSchema),
     text: nullableText,
     truncated: Type.Boolean(),
     cached: Type.Boolean(),
@@ -197,7 +197,7 @@ const maxCharsField = Type.Optional(
     minimum: YOUTUBE_MIN_MAX_CHARS,
     maximum: YOUTUBE_MAX_MAX_CHARS,
     default: YOUTUBE_DEFAULT_MAX_CHARS,
-    description: `Maximum returned transcript characters (${YOUTUBE_MIN_MAX_CHARS}-${YOUTUBE_MAX_MAX_CHARS}), honoured exactly. Default ${YOUTUBE_DEFAULT_MAX_CHARS} for text (the whole transcript) and ${YOUTUBE_SEGMENT_DEFAULT_MAX_CHARS} for segments, which cost about 6x because of timings.`,
+    description: `Transcript window in Unicode code points (${YOUTUBE_MIN_MAX_CHARS}-${YOUTUBE_MAX_MAX_CHARS}). The first timestamp group is returned whole even when it exceeds this budget. Default ${YOUTUBE_DEFAULT_MAX_CHARS} for text and ${YOUTUBE_SEGMENT_DEFAULT_MAX_CHARS} for timed segments.`,
   }),
 );
 const startMsField = Type.Optional(
@@ -269,7 +269,7 @@ export const youtubeTranscriptDefinition = {
   name: "youtube_transcript",
   label: "YouTube transcript",
   description:
-    "Fetch the public transcript of one YouTube video. Supply exactly one video_id or YouTube URL. Without a language the service serves the video's original audio track, then English, then the first manual track. Returns one joined text block by default (the whole transcript in one response, up to 300000 chars) or typed timed segments when timestamps matter. The first line is FULL or PARTIAL with the served and total characters, so a partial read is never mistaken for the whole thing; start_ms resumes at a segment boundary. A 404 means no captions or an unavailable/live video, not a retry signal. One server call; no client retry.",
+    "Fetch the public transcript of one YouTube video. Supply exactly one video_id or YouTube URL. Without a language the service serves the video's original audio track, then English, then the first manual track. Returns joined text by default or timed segments. The first line is FULL or PARTIAL and gives the served and total characters. A timestamp group stays whole even when it exceeds the requested window. Resume with the returned start_ms. A 404 means no captions or an unavailable/live video. One server call.",
   promptSnippet:
     "youtube_transcript(video_id|url, language, format, max_chars): one public transcript",
   promptGuidelines: [
