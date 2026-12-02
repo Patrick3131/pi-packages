@@ -1,3 +1,4 @@
+import { transcriptLength } from "./transcript-length.js";
 import type {
   YoutubeChannelResponse,
   YoutubeResultEnvelope,
@@ -91,14 +92,7 @@ export function formatYoutubeTranscript(
   details: YoutubeResultEnvelope<YoutubeTranscriptResponse>;
 } {
   const returned =
-    result.returned_chars ??
-    (result.text !== null
-      ? result.text.length
-      : result.segments.reduce(
-          (total, segment, index) =>
-            total + segment.text.length + (index > 0 ? 1 : 0),
-          0,
-        ));
+    result.returned_chars ?? transcriptLength(result.text, result.segments);
   const total = result.total_chars ?? returned;
   const windowStart = result.window_start_ms ?? 0;
   const next = result.next_start_ms ?? null;
@@ -136,7 +130,7 @@ export function formatYoutubeTranscript(
     );
 
   if (result.text !== null) {
-    lines.push(`Text (${result.text.length} chars):`);
+    lines.push(`Text (${returned} chars):`);
     // A transcript body is the payload; only list-shaped tools use TEXT_CAP.
     lines.push(result.text);
   } else if (result.segments.length === 0) {

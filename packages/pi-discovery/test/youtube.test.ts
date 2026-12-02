@@ -612,6 +612,43 @@ test("search parser reads the legacy caption alias when the new field is absent"
   );
 });
 
+test("transcript validation and output count Unicode code points in both formats", () => {
+  const segments = [
+    { start_ms: 0, duration_ms: 100, text: "Hi 🚀" },
+    { start_ms: 100, duration_ms: 100, text: "e\u0301" },
+  ];
+  for (const [mode, response] of [
+    [
+      "segments",
+      { ...segmentResponse, segments, total_chars: 7, returned_chars: 7 },
+    ],
+    [
+      "text",
+      {
+        ...textResponse,
+        text: "Hi 🚀 e\u0301",
+        total_chars: 7,
+        returned_chars: 7,
+      },
+    ],
+  ] as const) {
+    const parsed = parseYoutubeTranscriptResponse(response, { format: mode });
+    assert.match(formatYoutubeTranscript(parsed).summary, /FULL 7 chars/);
+    const legacy = {
+      ...parsed,
+      returned_chars: undefined,
+      total_chars: undefined,
+    };
+    assert.match(formatYoutubeTranscript(legacy).summary, /FULL 7 chars/);
+    if (mode === "text")
+      assert.match(formatYoutubeTranscript(parsed).text, /Text \(7 chars\)/);
+    assert.throws(
+      () => parseYoutubeTranscriptResponse({ ...response, returned_chars: 8 }),
+      malformed,
+    );
+  }
+});
+
 test("parsers accept the documented shapes and reject format mismatches", () => {
   assert.deepEqual(
     parseYoutubeSearchResponse(searchResponse, 2),
