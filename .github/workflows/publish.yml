@@ -24,7 +24,7 @@ jobs:
           tag="${REQUESTED_TAG:-${REF_NAME#toolkit-retry-}}"
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ steps.source.outputs.tag }}
       - uses: actions/setup-node@v4
