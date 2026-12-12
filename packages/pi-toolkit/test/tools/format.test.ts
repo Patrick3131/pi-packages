@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
 	firstLine,
+	inspectTools,
 	formatParameters,
 	formatSource,
 	formatToolDetails,
@@ -146,7 +147,7 @@ test("formatToolsList groups by reachability with a count summary", () => {
 	assert.match(list, /Tools \(5\) — 1 active · 2 inactive · 1 indirect · 1 hidden/);
 	assert.match(list, /active:\n  read {2,}Read a file from disk/);
 	assert.match(list, /inactive:\n  bash {2,}Run a shell command\n  stripe-docs {2,}Read Stripe documentation or API reference/);
-	assert.match(list, /indirect \(reachable via tool_search or codemode\):\n  crawl_read/);
+	assert.match(list, /indirect \(no active loader\):\n  crawl_read/);
 	assert.match(list, /hidden:\n  mcp__admin__gone/);
 });
 
@@ -165,4 +166,14 @@ test("long descriptions are truncated to one line", () => {
 
 test("an empty catalog prints a quiet line", () => {
 	assert.equal(formatToolsList([]), "No tools are registered.");
+});
+
+test("inspection reports branch loading and never changes activation", () => {
+	const tools = [{ ...crawl, exposure: "deferred", namespace: { name: "pages" } }];
+	const active = new Set(["tool_search"]);
+	assert.match(inspectTools(tools, active, "search", "pages"), /on demand via tool_search.*pi-crawl4ai/);
+	assert.match(inspectTools(tools, active, "stats", ""), /declarations 0 UTF-8 bytes/);
+	assert.deepEqual([...active], ["tool_search"]);
+	active.add("crawl");
+	assert.match(inspectTools(tools, active, "explain", "crawl"), /loaded/);
 });

@@ -369,3 +369,26 @@ test("matched offline workflow trials, direct and deferred", async (t) => {
     }
   }
 });
+
+test("interaction refuses headless and declined calls before browser access", async (t) => {
+  const { researchRegistry } = await import("../packages/pi-crawl4ai/src/research-policy.ts");
+  const cwd = mkdtempSync(join(tmpdir(), "pi-approval-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  let calls = 0;
+  let confirmations = 0;
+  let start, tool;
+  const registry = researchRegistry({
+    registerTool(def) { tool = def; },
+    on(_, cb) { start = cb; },
+    getActiveTools: () => ["codemode"],
+  }, () => false);
+  registry.registerTool({ name: "crawl_interact", execute() { calls++; } });
+  for (const hasUI of [false, true]) {
+    const ctx = { cwd, hasUI, sessionManager: { getBranch: () => [] },
+      ui: { confirm() { confirmations++; return false; } } };
+    start({}, ctx);
+    await assert.rejects(tool.execute("id", {}, undefined, undefined, ctx), /approval|unavailable/);
+  }
+  assert.equal(confirmations, 1);
+  assert.equal(calls, 0);
+});

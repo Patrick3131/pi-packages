@@ -64,3 +64,19 @@ test("keeps the parent-owned limits in the policy text", () => {
   assert.ok(DELEGATION_GUIDANCE.includes("publication authority"));
   assert.doesNotMatch(DELEGATION_GUIDANCE, /work-item-(?:router|researcher|writer|reviewer)|test-validator|implement-tdd-review-\*/);
 });
+
+test("indirect delegation requires both a visible capability and a loader", async () => {
+  const { default: register } = await import("../src/index.js");
+  let handler: (event: unknown) => { systemPrompt: string } | undefined;
+  let exposure = "deferred";
+  register({
+    on(_name: string, callback: typeof handler) { handler = callback; },
+    getAllTools: () => [{ name: "subagent", exposure }],
+  } as unknown as Parameters<typeof register>[0]);
+  const prompt = (...selectedTools: string[]) =>
+    handler({ systemPrompt: "Pi", systemPromptOptions: { selectedTools } });
+  assert.equal(prompt("read"), undefined);
+  assert.ok(prompt("tool_search")?.systemPrompt.includes(DELEGATION_HEADING));
+  exposure = "hidden";
+  assert.equal(prompt("codemode"), undefined);
+});

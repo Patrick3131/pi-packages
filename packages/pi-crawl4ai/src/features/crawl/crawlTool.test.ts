@@ -54,7 +54,7 @@ function createTool(timeout = 60000, mutate?: (config: Crawl4AIConfig) => void) 
   const raw = mergeConfigWithEnv({ outputDir: TEST_SAVE_DIR, retention: { enabled: false } });
   const config: Crawl4AIConfig = { baseUrl: raw.baseUrl, timeout, apiToken: raw.apiToken, raw };
   mutate?.(config);
-  const pi = { registerTool: (tool: unknown) => registeredTools.push(tool) } as unknown as ExtensionAPI;
+  const pi = { getActiveTools: () => ["tool_search"], getAllTools: () => [{ name: "crawl_read", exposure: "deferred" }], registerTool: (tool: unknown) => registeredTools.push(tool) } as unknown as ExtensionAPI;
   registerCrawlTool(pi, config);
   return registeredTools.at(-1);
 }
@@ -610,4 +610,13 @@ it("routes PDFs and textual resources without requiring article extraction", asy
       expect(manifest.pages[index].evidence.delivery).toEqual(evidence.delivery);
     }
   }
+});
+
+it.each([true, false])("validates the structured result and conditional next call for save=%s", async (save) => {
+  respond();
+  const tool = createTool();
+  const result = await invoke({ save }, tool);
+  expect(Value.Check(tool.outputSchema, result.structuredContent)).toBe(true);
+  expect(result.structuredContent.nextCall).toEqual(save ? { path: result.details.manifestPath } : undefined);
+  expect(result.content[0].text.includes('tool_search(query="crawl_read", limit=1)')).toBe(save);
 });

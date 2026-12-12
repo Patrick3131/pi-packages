@@ -279,7 +279,8 @@ export function formatToolsList(tools: ToolLike[], options?: ToolsListOptions): 
 		pushSection("inactive", inactive);
 	}
 	pushSection("loaded on this branch", loaded);
-	pushSection("indirect (reachable via tool_search or codemode)", indirect);
+	const loaders = ["tool_search", "codemode"].filter(name => enabled?.has(name));
+	pushSection(enabled ? "indirect (" + (loaders.join(" or ") || "no active loader") + ")" : "indirect", indirect);
 	pushSection("hidden", hidden);
 
 	const lines = [`Tools (${tools.length})${summaryParts.length > 0 ? ` — ${summaryParts.join(" · ")}` : ""}`];

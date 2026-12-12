@@ -1,7 +1,7 @@
 // Exercise the shipped files outside the workspace so npm symlinks cannot hide missing dependencies.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, readFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readdirSync, readFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,11 +10,14 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), "melon-data-package-"));
 
 function pack(directory) {
-  const report = execFileSync("npm", [
-    "pack", "--ignore-scripts", "--json", "--pack-destination", temp,
-  ], { cwd: directory, encoding: "utf8" });
-  const [artifact] = JSON.parse(report);
-  return join(temp, artifact.filename);
+  // npm 10 can mix prepare output into the JSON stream. Inspect the artifact itself.
+  const destination = mkdtempSync(join(temp, "pack-"));
+  execFileSync("npm", [
+    "pack", "--ignore-scripts", "--silent", "--pack-destination", destination,
+  ], { cwd: directory });
+  const files = readdirSync(destination).filter(name => name.endsWith(".tgz"));
+  assert.equal(files.length, 1);
+  return join(destination, files[0]);
 }
 
 try {
