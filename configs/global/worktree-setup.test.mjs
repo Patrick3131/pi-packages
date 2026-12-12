@@ -154,3 +154,18 @@ test("reads workspace package names from this repository's manifest", () => {
   assert.ok(byName.get("pi-toolkit"), "consolidated toolkit should map to its package dir");
   assert.equal(byName.has("pi-tools"), false, "retired workspace must not point outside a worktree");
 });
+
+test("prelinked installs are isolated and unrelated links stay untouched", t => {
+  const { root, repoRoot, worktreePath } = createFixture();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const target = path.join(worktreePath, "node_modules");
+  const source = path.join(repoRoot, "node_modules");
+  fs.symlinkSync(root, target, "dir");
+  assert.throws(() => setupWorktree({ repoRoot, worktreePath }), /Unexpected worktree dependency link/);
+  assert.equal(fs.realpathSync(target), root);
+  fs.unlinkSync(target);
+  fs.symlinkSync(source, target, "dir");
+  setupWorktree({ repoRoot, worktreePath });
+  assert.equal(fs.realpathSync(path.join(target, "beta")), path.join(worktreePath, "packages/beta"));
+  assert.equal(fs.realpathSync(path.join(source, "beta")), path.join(repoRoot, "packages/beta"));
+});

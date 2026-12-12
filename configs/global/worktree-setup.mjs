@@ -34,6 +34,7 @@ import {
   readdirSync,
   realpathSync,
   symlinkSync,
+  unlinkSync,
 } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -201,6 +202,14 @@ function mirrorNodeModules({
   }
 
   const destinationModulesPath = join(worktreePath, modulesRelDir);
+  // Native allocation may prelink the entire install. Never write through it:
+  // workspace entries must resolve to this worktree, not the source checkout.
+  if (pathExists(destinationModulesPath) && lstatSync(destinationModulesPath).isSymbolicLink()) {
+    if (realpathSync(destinationModulesPath) !== realpathSync(sourceModulesPath)) {
+      throw new Error(`Unexpected worktree dependency link: ${destinationModulesPath}`);
+    }
+    unlinkSync(destinationModulesPath);
+  }
   mkdirSync(destinationModulesPath, { recursive: true });
 
   const { links, skipped } = classifyEntries({
@@ -270,7 +279,7 @@ export function setupWorktree({ repoRoot, worktreePath }) {
 function isDirectInvocation() {
   const invoked = process.argv[1];
   if (!invoked) return false;
-  return resolve(invoked) === resolve(fileURLToPath(import.meta.url));
+  return realpathSync(resolve(invoked)) === realpathSync(fileURLToPath(import.meta.url));
 }
 
 async function readStdin() {
