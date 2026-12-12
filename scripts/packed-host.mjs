@@ -8,7 +8,8 @@ import {
 } from "@earendil-works/pi-coding-agent";
 const cwd = process.cwd();
 const root = resolve(cwd, "node_modules/@patrick3131/pi-packages");
-const { pi } = JSON.parse(readFileSync(resolve(root, "package.json")));
+const { pi, peerDependencies } = JSON.parse(readFileSync(resolve(root, "package.json")));
+assert.equal(peerDependencies?.typebox, "*", "Pi supplies TypeBox to extensions");
 const paths = pi.extensions.map((p) => resolve(root, p));
 for (const path of [
   ...paths,
@@ -28,15 +29,16 @@ for (const name of ["crawl", "scrape", "extract"]) {
 const loader = new DefaultResourceLoader({
   cwd,
   agentDir: cwd,
-  settingsManager: SettingsManager.inMemory({ packages: [] }),
+  // Loading individual files skips Pi's package manifest diagnostics.
+  settingsManager: SettingsManager.inMemory({ packages: [root] }),
   noSkills: true,
   noPromptTemplates: true,
   noThemes: true,
-  additionalExtensionPaths: paths,
 });
 await loader.reload();
-const { extensions, errors } = loader.getExtensions();
+const { extensions, errors, warnings } = loader.getExtensions();
 assert.deepEqual(errors, []);
+assert.deepEqual(warnings, []);
 assert.equal(extensions.length, paths.length);
 for (const key of ["tools", "commands"]) {
   const names = extensions.flatMap((e) => [...e[key].keys()]);

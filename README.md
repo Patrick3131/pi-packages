@@ -298,7 +298,7 @@ Configure npm trusted publishing for `@melonlabs/melon-data` with repository `Pa
 
 Build the shared client locally with `npm run build:melon-data`. Both registry tarballs include compiled ESM and TypeScript declarations. The Git dependency’s prepare step builds the client when dev dependencies are installed. Pi's production Git install can load the extension sources with dev dependencies omitted. Existing Pi installations can keep using `git:github.com/Patrick3131/pi-packages` with their extension filters.
 
-Pi supplies host imports to its extensions. Host peer declarations belong in the extension workspaces so that Node-only consumers can install the SDK or toolkit without pulling in the Coding Agent runtime.
+Pi supplies host imports to its extensions. The root Pi package declares `typebox` as a wildcard peer. The standalone SDK declares its own TypeBox dependency for Node consumers. Coding Agent and TUI peers stay in extension workspaces.
 
 ## Research in Pi 1.10
 
