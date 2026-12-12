@@ -26,3 +26,5 @@ Tests/typecheck: npm run test/typecheck --workspace=packages/pi-toolkit.
 Migrated tests retain coverage; don't recreate copy/structure-only assertions.
 
 Validate the whole preset before mutation. Preserve the branch snapshot across switches, apply sparse project overrides on clear, and keep loader inspection read-only.
+
+Apply project switches only to direct and model-only tools, including when clearing presets. A preset with a native loader must leave deferred schemas on demand.

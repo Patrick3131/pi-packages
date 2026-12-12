@@ -128,11 +128,11 @@ export default function toolsExtension(pi: ExtensionAPI) {
 
 	/**
 	 * Apply the file as overrides on top of what this session already has:
-	 * mentioned tools are turned on or off, unmentioned tools are left alone.
+	 * only direct switches accept overrides. Loading a schema belongs to Pi.
 	 * Nothing is written, and a name this session cannot see is simply unknown.
 	 */
 	function applyProjectOverrides(tools: ProjectToolsConfig): boolean {
-		const nextNames = resolveProjectTools(pi.getActiveTools(), allTools.filter(t => !isHiddenTool(t)).map(t => t.name), tools);
+		const nextNames = resolveProjectTools(pi.getActiveTools(), savableToolNames(), tools);
 		if (sameToolSet(pi.getActiveTools(), nextNames)) {
 			return false;
 		}

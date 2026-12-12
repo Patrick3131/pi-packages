@@ -5,6 +5,7 @@ Direct SearXNG search (`web_search_searxng`), server-owned Luna research
 search/channels/transcripts, and Amazon New Releases/search/product detail.
 Search, answer, Ad Library, social and Amazon tools default off; Reddit and YouTube
 default to on-demand access with native search or codemode.
+Project opt-ins grant access on demand. Old true values never force a direct declaration with a native loader.
 Enable the default-off tools with project `.pi/tools.json`, explicit host
 selection or env defaults:
 

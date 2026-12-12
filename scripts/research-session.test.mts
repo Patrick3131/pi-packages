@@ -28,13 +28,14 @@ async function start(
   prefs = {},
   manager?: SessionManager,
   tools?: string[],
+  interactive = false,
 ) {
   const cwd = mkdtempSync(join(tmpdir(), "pi-research-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   mkdirSync(join(cwd, ".pi"));
   writeFileSync(join(cwd, ".pi/tools.json"), JSON.stringify(prefs));
   process.env.HOME = cwd;
-  process.env.CRAWL4AI_INTERACTION_ENABLED = "0";
+  process.env.CRAWL4AI_INTERACTION_ENABLED = interactive ? "1" : "0";
   writeFileSync(
     join(cwd, "auth.json"),
     JSON.stringify({ openai: { type: "api_key", key: "offline-fixture" } }),
@@ -73,7 +74,7 @@ async function start(
     }),
   });
   t.after(() => session.dispose());
-  await session.bindExtensions({});
+  await session.bindExtensions(interactive ? { uiContext: { confirm: async () => false } } : {});
   return session;
 }
 function measure(s) {
@@ -290,9 +291,28 @@ test("specialist allowlist excludes unrelated definitions and honors direct pins
   const s = await start(t, [], {}, undefined, ["crawl", "crawl_read"]);
   assert.deepEqual(s.getActiveToolNames().sort(), ["crawl", "crawl_read"]);
   assert.ok(!s.getAllTools().some((t) => t.name === "reddit"));
-  const general = await start(t, ["codemode"], { crawl_read: true });
-  assert.ok(general.getActiveToolNames().includes("crawl_read"));
-  assert.ok(!general.getActiveToolNames().includes("crawl"));
+});
+
+test("saved research settings never preload schemas on startup, reload or resume", async (t) => {
+  const names = ["crawl", "crawl_read", "crawl_interact", "web_answer", "web_search_searxng", "ad_library"];
+  const prefs = Object.fromEntries(names.map(name => [name, true]));
+  process.env.PI_RESEARCH_PROFILE = "direct"; // obsolete
+  t.after(() => { delete process.env.PI_RESEARCH_PROFILE; });
+  for (const loaders of [["codemode"], ["tool_search"], ["codemode", "tool_search"]]) {
+    const s = await start(t, loaders, prefs, undefined, undefined, true);
+    for (const name of names)
+      assert.equal(s.getAllTools().find(d => d.name === name)?.exposure, "deferred", name);
+    assert.equal(measure(s).research, 0);
+    s.setActiveToolsByName([...s.getActiveToolNames(), ...names]);
+    assert.ok(measure(s).research > 0);
+    await s.reload();
+    assert.equal(measure(s).research, 0);
+    s.setActiveToolsByName([...s.getActiveToolNames(), ...names]);
+    script(s, []);
+    await s.prompt("Old session with direct pins");
+    const resumed = await start(t, loaders, prefs, s.sessionManager, undefined, true);
+    assert.equal(measure(resumed).research, 0);
+  }
 });
 
 test("matched offline workflow trials, direct and deferred", async (t) => {
@@ -328,9 +348,13 @@ test("matched offline workflow trials, direct and deferred", async (t) => {
     return Response.json({ results: [{ title: "Source", url }] });
   });
   for (const profile of ["direct", "auto"]) {
-    process.env.PI_RESEARCH_PROFILE = profile;
     for (let i = 0; i < 3; i++) {
       const session = await start(t, ["tool_search", "codemode"]);
+      // Simulate the old eager profile only in this offline comparison.
+      if (profile === "direct") session.setActiveToolsByName([
+        ...session.getActiveToolNames(),
+        ...session.getAllTools().filter(t => t.exposure === "deferred").map(t => t.name),
+      ]);
       const calls = [];
       const use = (name, args) => {
         if (profile === "auto")

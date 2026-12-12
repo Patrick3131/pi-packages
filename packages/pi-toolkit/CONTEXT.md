@@ -39,3 +39,7 @@ before legacy normalization. User/global and configured remote are the only live
 consumer scope; project-owned references require separate approval.
 
 Validate the whole preset before mutation. Preserve the branch snapshot across switches, apply sparse project overrides on clear, and keep loader inspection read-only.
+
+## Research defaults in 0.7.3
+
+Saved project booleans only toggle direct and model-only tools. A provider can use true as permission for on-demand access. Presets with native loaders skip deferred schemas. Clearing a preset restores native search loads on that branch and drops obsolete pins.

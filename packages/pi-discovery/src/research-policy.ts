@@ -60,7 +60,6 @@ export function researchRegistry(
   disabled: (name: string) => boolean,
 ): ExtensionAPI {
   const definitions: Definition[] = [];
-  const direct = process.env.PI_RESEARCH_PROFILE === "direct";
   const argv = process.argv.slice(2);
   const selection = argv.flatMap((arg, i) => {
     const value =
@@ -71,7 +70,6 @@ export function researchRegistry(
           : undefined;
     return value?.split(",") ?? [];
   });
-  const explicit = selection.some((n) => !/^[+-]/.test(n));
   const removed = new Set(
     selection.filter((n) => n.startsWith("-")).map((n) => n.slice(1)),
   );
@@ -81,12 +79,10 @@ export function researchRegistry(
   const register = (tool: Definition, ctx?: ExtensionContext) => {
     const { name } = tool;
     const project = ctx && preference(ctx.cwd, name);
-    const pin =
-      selection.includes(name) ||
-      modifiers.has(name) ||
-      (project === true &&
-        !ctx?.sessionManager.getHeader?.()?.parentSession &&
-        !explicit);
+    // A project may authorize a provider, but only a named CLI tool pins it.
+    const pin = selection.includes(name) || modifiers.has(name);
+    const optedIn =
+      project === true && !ctx?.sessionManager.getHeader?.()?.parentSession;
     const interaction = name === "crawl_interact";
     const reason = removed.has(name)
       ? "excluded by CLI"
@@ -96,7 +92,7 @@ export function researchRegistry(
           ? "project denial or invalid tools.json"
           : interaction && ctx && !ctx.hasUI
             ? "requires interactive approval"
-            : tool.defaultActive === false && !pin
+            : tool.defaultActive === false && !pin && !optedIn
               ? "requires explicit provider opt-in"
               : undefined;
     const loader =
@@ -118,7 +114,7 @@ export function researchRegistry(
     const fallback = ctx && !loader && !hasPreset && !restored;
     const exposure = reason
       ? "hidden"
-      : direct || explicit || pin || fallback
+      : pin || fallback
         ? interaction
           ? "model-only"
           : "direct"
@@ -131,7 +127,7 @@ export function researchRegistry(
       defaultActive:
         (hasPreset || restored) && ctx
           ? false
-          : pin
+          : pin || optedIn
             ? true
             : tool.defaultActive,
       description: reason
@@ -155,12 +151,32 @@ export function researchRegistry(
         return tool.execute(id, args, signal, update, context);
       },
     });
+    return exposure;
   };
   // Pi refreshes definitions by name and applies its own CLI filters. Only switch
   // to direct when the session actually lacks a loader or has an explicit pin.
-  pi.on("session_start", (_event, ctx) => {
-    for (const tool of definitions) register(tool, ctx);
-  });
+  function refresh(ctx: ExtensionContext) {
+    const deferred = new Set<string>();
+    for (const tool of definitions) {
+      if (register(tool, ctx) === "deferred") deferred.add(tool.name);
+    }
+    const active = pi.getActiveTools();
+    if (!active.includes("tool_search") && !active.includes("codemode")) return;
+    if (!active.some((name) => deferred.has(name))) return;
+    // Pi restores declarations across reloads, forks and tree navigation.
+    // Keep actual native search loads on this branch, never legacy pins.
+    for (const entry of ctx.sessionManager.getBranch()) {
+      if (entry.type !== "message") continue;
+      const message = entry.message;
+      if (message.role !== "toolResult" || message.toolName !== "tool_search" || message.isError) continue;
+      const loaded = (message.details as { loaded?: unknown } | undefined)?.loaded;
+      if (Array.isArray(loaded)) for (const name of loaded) deferred.delete(name);
+    }
+    const next = active.filter((name) => !deferred.has(name));
+    if (next.length !== active.length) pi.setActiveTools(next);
+  }
+  pi.on("session_start", (_event, ctx) => refresh(ctx));
+  pi.on("session_tree", (_event, ctx) => refresh(ctx));
   return Object.assign(Object.create(pi), {
     registerTool(tool: Definition) {
       definitions.push(tool);

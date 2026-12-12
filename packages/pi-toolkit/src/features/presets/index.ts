@@ -19,6 +19,7 @@ import { Key } from "@earendil-works/pi-tui";
 
 import { type PickerItem, searchablePicker } from "../../shared/searchable-picker.js";
 
+import { isDeclaredSwitch } from "../tools/format.js";
 import { cliOwnsTools } from "../tools/args.js";
 import { getProjectToolsPath, readProjectToolsConfig, resolveProjectTools } from "../tools/project-config.js";
 
@@ -76,6 +77,12 @@ export default function presetExtension(pi: ExtensionAPI) {
 		const selection = preset.tools && resolvePresetToolNames({ requested: preset.tools, allToolNames: catalog });
 		if (selection && (!selection.valid.length || selection.unknown.length))
 			return fail("Unknown or unavailable tools: " + (selection.unknown.join(", ") || "(empty selection)"));
+		// A loader already delegates access. Saved presets must not preload
+		// deferred schemas alongside it. Closed specialist lists stay exact.
+		if (selection?.valid.some(n => n === "codemode" || n === "tool_search")) {
+			const deferred = new Set(pi.getAllTools().filter(t => t.exposure === "deferred").map(t => t.name));
+			selection.valid = selection.valid.filter(n => !deferred.has(n));
+		}
 		const previous = { model: ctx.model, thinkingLevel: pi.getThinkingLevel(), tools: pi.getActiveTools() };
 		const model = preset.provider && preset.model ? ctx.modelRegistry.find(preset.provider, preset.model) : undefined;
 		if ((preset.provider || preset.model) && !model) return fail("Model unavailable.");
@@ -134,12 +141,26 @@ export default function presetExtension(pi: ExtensionAPI) {
 	}
 
 	async function restoreOriginalState(ctx: ExtensionContext): Promise<void> {
-		const known = pi.getAllTools().filter(t => t.exposure !== "hidden").map(t => t.name);
+		const catalog = pi.getAllTools().filter(t => t.exposure !== "hidden");
+		const known = catalog.map(t => t.name);
 		let restored = (originalState?.tools ?? pi.getActiveTools()).filter(n => known.includes(n));
+		// Old preset snapshots can contain the same eager pins as tools.json.
+		// Only native loads from this branch may survive alongside a loader.
+		if (restored.some(n => n === "codemode" || n === "tool_search")) {
+			const deferred = new Set(catalog.filter(t => t.exposure === "deferred").map(t => t.name));
+			for (const entry of ctx.sessionManager.getBranch()) {
+				if (entry.type !== "message") continue;
+				const message = entry.message;
+				if (message.role !== "toolResult" || message.toolName !== "tool_search" || message.isError) continue;
+				const loaded = (message.details as { loaded?: unknown } | undefined)?.loaded;
+				if (Array.isArray(loaded)) for (const name of loaded) deferred.delete(name);
+			}
+			restored = restored.filter(n => !deferred.has(n));
+		}
 		if (!ctx.sessionManager.getHeader?.()?.parentSession && !cliOwnsTools(process.argv.slice(2))) {
 			const config = readProjectToolsConfig(getProjectToolsPath(ctx.cwd, CONFIG_DIR_NAME));
 			if (config.status === "invalid") ctx.ui.notify("Invalid tools.json. Restoring branch selection only.", "warning");
-			if (config.status === "ok") restored = resolveProjectTools(restored, known, config.tools);
+			if (config.status === "ok") restored = resolveProjectTools(restored, catalog.filter(isDeclaredSwitch).map(t => t.name), config.tools);
 		}
 		if (originalState?.model && !await pi.setModel(originalState.model)) {
 			ctx.ui.notify("Original model unavailable. Preset retained.", "error");

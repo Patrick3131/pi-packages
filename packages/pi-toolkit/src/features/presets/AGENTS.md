@@ -33,3 +33,5 @@ npm run typecheck --workspace=packages/pi-toolkit
 ```
 
 A failed startup restriction blocks tools. Clearing restores the original branch selection including loaded names, then overlays valid sparse preferences where permitted. Allowing a native loader delegates access to permitted indirect tools.
+
+With a loader, drop stale deferred pins from presets and restored snapshots. Keep actual tool_search loads on the current branch.

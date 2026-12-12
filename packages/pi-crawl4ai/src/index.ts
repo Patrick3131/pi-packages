@@ -8,7 +8,7 @@ import { researchRegistry } from "./research-policy";
  * Egress/proxy is owned by the crawl4ai server (operator pinning proxy).
  * This client never sends proxy credentials in the request body.
  *
- * Register permitted research on demand and preserve explicit direct pins.
+ * Register permitted research on demand and allow named CLI selections.
  *
  * Configuration (environment variables):
  * - CRAWL4AI_BASE_URL: crawl4ai Docker API URL (default: http://localhost:11235)

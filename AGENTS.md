@@ -136,3 +136,5 @@ Keep extension host peers in the Pi workspace manifests. Declare `typebox` as a 
 Release the root toolkit to GitHub Packages with a `v<toolkit-version>` tag and the SDK to npmjs.org with a separate `melon-data-v<sdk-version>` tag. Use the root README for install, registry access and migration instructions.
 
 Run `npm run test:research` and `npm run test:melon-data-package` before tagging. Keep Pi 1.10 host pins aligned and the standalone research policy copies identical. Use the paired evidence in docs/work for ranking and declaration budgets.
+
+With native loaders, saved research settings authorize discovery only. Test stale project, preset and transcript declarations on the real host before releasing changes to exposure.

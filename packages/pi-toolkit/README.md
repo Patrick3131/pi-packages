@@ -141,3 +141,7 @@ npm run test --workspace=packages/pi-toolkit
 npm run typecheck --workspace=packages/pi-toolkit
 npm run test:configs
 ```
+
+## Research defaults in 0.7.3
+
+Saved project booleans only toggle direct and model-only tools. A provider can use true as permission for on-demand access. Presets with native loaders skip deferred schemas. Clearing a preset restores native search loads on that branch and drops obsolete pins.

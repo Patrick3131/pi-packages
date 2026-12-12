@@ -39,8 +39,7 @@ Everyday coding starts without specialized research schemas. When asked to resea
 
 ## Final decisions
 
-Support Pi 1.10.0 and newer. Leave the local browser configuration and existing
-direct project pins intact. General sessions use native discovery by default.
+Support Pi 1.10.0 and newer. Keep the local browser configuration. The 0.7.3 cutover supersedes direct project pins. General sessions use native discovery even with old settings and restored declarations.
 Keep optional providers opt-in and require interactive confirmation for browser
 actions. Preserve the existing standalone clients and expose the additional
 YouTube and Reddit operations used by Studio. The shared implementation comes

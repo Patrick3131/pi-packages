@@ -317,7 +317,7 @@ and branch persistence. A preset never enables a missing loader automatically.
 | Provider disabled by environment, missing interaction capability, project false or invalid tools file | Unavailable, including nested calls. Repair configuration and reload. |
 | Host exclusion or child allowlist | Restricts the catalog. Explicit named selections such as `--tools crawl,crawl_read` pin specialist tools. |
 | Restrictive preset | Only named tools and capabilities delegated to selected native loaders. Exclude both loaders for a closed list. |
-| Project `.pi/tools.json` true | Pin on a fresh general session. Omit a key to follow provider defaults. |
+| Project `.pi/tools.json` true | Authorize the provider for on-demand use. Existing true values never preload research schemas with a loader. |
 | Default | Defer crawl, saved reads, Reddit and YouTube. Other discovery providers require opt-in. |
 
 Set `DISCOVERY_WEB_ANSWER_ENABLED=1` or `DISCOVERY_WEB_SEARCH_ENABLED=1`
@@ -333,8 +333,9 @@ runtime and cached Git drift. Search an exact name with limit 1, explore with
 2–3 and broaden on a miss. Pass the returned manifest path to `crawl_read` for
 follow-ups. Codemode can call the pair without declaring either schema.
 
-For direct exposure set `PI_RESEARCH_PROFILE=direct` and start a fresh session.
-All restrictions still apply. To roll back a deployment restore the target's
+From 0.7.3 the old `PI_RESEARCH_PROFILE=direct` setting has no effect. Reload
+existing sessions to discard legacy pins. A successful native search can still
+load a tool for the current branch. To roll back a deployment restore the target's
 settings backup, pin the previous known-good Git revision, restart and verify
 the roster and denied calls. Use `scripts/pi-sync --check` before an explicitly
 requested fleet update. It does not update Pi itself.

@@ -168,3 +168,5 @@ formatters, error, types and tool definitions. Live acceptance opts in with
 `DISCOVERY_LIVE=1`.
 
 Use native namespaces and deferred exposure for permitted families. Test explicit opt-outs through search and codemode. Keep SDK evidence independent of Pi.
+
+Project opt-ins authorize discovery. Only explicitly named CLI tools bypass deferral in a general session with a native loader. Startup and tree navigation drop old pins without unloading successful native searches on that branch.

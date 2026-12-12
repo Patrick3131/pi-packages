@@ -9,6 +9,7 @@ import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@e
 import presetExtension, { PRESET_STATE_ENTRY_TYPE } from "../../src/features/presets/index.js";
 
 interface RecordedEntry {
+	message?: unknown;
 	type: string;
 	customType?: string;
 	data?: unknown;
@@ -30,7 +31,7 @@ function createProject(presets: unknown): string {
 	return dir;
 }
 
-function createHarness(options: { cwd: string; presetFlag?: string; branchEntries?: RecordedEntry[] }) {
+function createHarness(options: { cwd: string; presetFlag?: string; branchEntries?: RecordedEntry[]; deferred?: string[] }) {
 	const entries: RecordedEntry[] = [];
 	const handlers = new Map<string, (event: unknown, ctx: ExtensionContext) => Promise<unknown>>();
 	const commands = new Map<string, (args: string, ctx: ExtensionCommandContext) => Promise<void>>();
@@ -41,7 +42,11 @@ function createHarness(options: { cwd: string; presetFlag?: string; branchEntrie
 			entries.push({ type: "custom", customType, data });
 		},
 		getActiveTools: () => [...activeTools],
-		getAllTools: () => ALL_TOOLS.map((name) => ({ name })),
+		getAllTools: () => [
+			...ALL_TOOLS.map((name) => ({ name })),
+			{ name: "tool_search" },
+			...(options.deferred ?? []).map(name => ({ name, exposure: "deferred" })),
+		],
 		getFlag: (name: string) => (name === "preset" ? options.presetFlag : undefined),
 		getThinkingLevel: () => "medium",
 		on: (event: string, handler: (event: unknown, ctx: ExtensionContext) => Promise<unknown>) => {
@@ -156,4 +161,18 @@ test("reject invalid selections before mutation and restore branch tools with sp
 	writeFileSync(join(cwd,".pi/tools.json"),JSON.stringify({write:false,grep:true,stale:true}));
 	await run("(none)");
 	assert.deepEqual(h.activeTools,["read","bash","grep"]);
+});
+
+test("preset apply and clear drop saved pins while keeping native loads", async () => {
+	const cwd = createProject({ job: { tools: ["read", "tool_search", "crawl"] } });
+	writeFileSync(join(cwd, ".pi/tools.json"), JSON.stringify({ crawl: true, web_answer: true }));
+	const h = createHarness({ cwd, deferred: ["crawl", "crawl_read", "web_answer"], branchEntries: [
+		{ type: "message", message: { role: "toolResult", toolName: "tool_search", details: { loaded: ["crawl_read"] } } },
+	] });
+	h.activeTools.push("read", "tool_search", "crawl", "crawl_read");
+	await h.sessionStart({}, h.ctx);
+	await h.runPreset("job", h.ctx as ExtensionCommandContext);
+	assert.deepEqual(h.activeTools, ["read", "tool_search"]);
+	await h.runPreset("(none)", h.ctx as ExtensionCommandContext);
+	assert.deepEqual(h.activeTools, ["read", "tool_search", "crawl_read"]);
 });

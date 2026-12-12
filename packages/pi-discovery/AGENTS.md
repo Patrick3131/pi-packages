@@ -118,7 +118,7 @@ provider diagnostics. The transcript API counts Unicode code points, including o
 space between rendered segments. The first timestamp group can exceed the requested
 window. Bound the decoded HTTP body before parsing.
 
-The default-active `reddit` tool covers four on-demand read actions. Use Discovery only,
+The default-permitted `reddit` tool covers four on-demand read actions. Use Discovery only,
 preserve source and canonical citation URLs, and keep the full returned data in
 structured output. Show server rate limits without retrying.
 
@@ -127,3 +127,5 @@ New Releases, keep ranked ASINs without rendered cards separate from populated
 items and accept older responses that omit candidate coverage.
 
 Use native namespaces and deferred exposure for permitted families. Test explicit opt-outs through search and codemode. Keep SDK evidence independent of Pi.
+
+Treat project true as provider permission only. With a native loader, discard legacy research pins and retain branch loads from successful tool searches.

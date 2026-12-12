@@ -68,3 +68,5 @@ Explicit CLI --tools/--exclude-tools/--no-tools selection owns startup ahead of
 project defaults. Research denials apply even to restored tools.
 
 Use `/tools search <words>`, `/tools explain <name>` and `/tools stats` for read-only inspection. Loaded tools appear separately from on-demand tools. Byte counts estimate UTF-8 declaration size.
+
+Ignore saved activation for indirect tools on both initial and late registration.

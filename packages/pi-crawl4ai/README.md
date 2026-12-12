@@ -65,7 +65,7 @@ block does not auto-detect server support.
 
 1. Load the extension through the installed Pi package.
 2. Enable the supported capabilities in the config Pi actually selects.
-3. Use native tool search or codemode, or pin the registered tools in project defaults or a specialist allowlist.
+3. Use native tool search or codemode, or select the tools explicitly in a closed specialist allowlist. Saved project switches never preload crawl with a loader.
 
 For example, `.pi/tools.json` can include:
 
