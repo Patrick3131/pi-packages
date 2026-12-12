@@ -24,6 +24,29 @@ try {
   execFileSync("npm", ["run", "build:melon-data"], { cwd: root, stdio: "inherit" });
   const toolkit = pack(root);
   const sdk = pack(join(root, "packages", "melon-data"));
+  // A sibling toolkit install must never satisfy missing SDK dependencies.
+  const standalone = join(temp, "standalone");
+  mkdirSync(standalone);
+  writeFileSync(join(standalone, "package.json"), '{"private":true,"type":"module"}');
+  execFileSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", sdk], {
+    cwd: standalone, stdio: "inherit",
+  });
+  execFileSync(process.execPath, ["--input-type=module", "-e", `
+    import assert from "node:assert/strict";
+    import * as client from "@melonlabs/melon-data";
+    for (const name of ["executeCrawl", "researchReddit", "getYoutubeChannel", "getYoutubeVideo",
+      "formatYoutubeChannel", "formatYoutubeVideo"]) assert.equal(typeof client[name], "function", name);
+    for (const name of ["redditDefinition", "youtubeChannelDefinition", "youtubeVideoDefinition",
+      "adLibrarySearchDefinition"]) assert.ok(client[name].parameters, name);
+    const response = await client.researchReddit({action: "search", query: "fixture"}, undefined, {
+      env: {DISCOVERY_BASE_URL: "https://fixture.invalid"},
+      fetchImpl: async url => {
+        assert.equal(new URL(url).hostname, "fixture.invalid");
+        return Response.json({schema_version: "reddit.v1", source: "reddit_oauth", posts: []});
+      },
+    });
+    assert.equal(response.structuredContent.status, "ok");
+  `], { cwd: standalone, stdio: "inherit" });
   const app = join(temp, "app");
   const agent = join(temp, "example-agent");
   mkdirSync(app);

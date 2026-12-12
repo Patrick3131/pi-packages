@@ -23,3 +23,9 @@ console.log({ partial: result.partial, truncation: result.truncation });
 Crawl clients accept a Crawl4AI service configuration, a private working directory for evidence, and a cancellation signal. Service reachability, authentication and optional capabilities depend on your deployment. [Discovery configuration and clients](https://github.com/Patrick3131/pi-packages/tree/production/packages/pi-discovery) · [Crawler configuration and evidence](https://github.com/Patrick3131/pi-packages/tree/production/packages/pi-crawl4ai)
 
 Pi users can install the Pi toolkit to load tools such as `ad_library`, `crawl` and `crawl_read`. Toolkit 0.5.0 exposes the same clients as `@patrick3131/pi-packages/melon-data`. [Pi toolkit](https://github.com/Patrick3131/pi-packages)
+
+Use 0.2.2 or newer for standalone installs. Version 0.2.1 lacked a runtime
+dependency for HTML parsing. The client includes Reddit search and threads,
+YouTube channel and video lookups, transcripts and matching tool definitions.
+Use `adLibrarySearchDefinition` for single-request adapters and
+`adLibraryDefinition` for adapters that also implement batch receipts.

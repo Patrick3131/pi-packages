@@ -121,11 +121,15 @@ export {
 export {
   searchYoutube,
   getYoutubeTranscript,
+  getYoutubeVideo,
+  getYoutubeChannel,
   YoutubeClientError,
 } from "../packages/pi-discovery/src/features/youtube/client.js";
 export {
   formatYoutubeSearch,
   formatYoutubeTranscript,
+  formatYoutubeVideo,
+  formatYoutubeChannel,
 } from "../packages/pi-discovery/src/features/youtube/format.js";
 export type {
   YoutubeClientOptions,
@@ -135,6 +139,8 @@ export type {
 export {
   youtubeSearchDefinition,
   youtubeTranscriptDefinition,
+  youtubeVideoDefinition,
+  youtubeChannelDefinition,
 } from "../packages/pi-discovery/src/features/youtube/definitions.js";
 
 export {
@@ -185,3 +191,12 @@ export type {
   GoogleAdsParams,
   GoogleAdsResult,
 } from "../packages/pi-discovery/src/features/ad-library/platforms/google/schema.js";
+
+export {
+  redditDefinition,
+  researchReddit,
+} from "../packages/pi-discovery/src/features/reddit/tools.js";
+export {
+  adLibrarySearchDefinition,
+  type AdLibrarySearchParams,
+} from "../packages/pi-discovery/src/features/ad-library/unified.js";

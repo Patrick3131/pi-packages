@@ -176,7 +176,7 @@ function createTimeoutSignal(
 export async function searchSearxng(
   params: SearxngSearchParams,
   options: {
-    env?: NodeJS.ProcessEnv;
+    env?: Record<string, string | undefined>;
     signal?: AbortSignal;
     fetchImpl?: typeof fetch;
   } = {},

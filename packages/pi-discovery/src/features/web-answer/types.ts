@@ -5,7 +5,7 @@ export interface WebAnswerParams {
   timeout_ms?: number;
 }
 export interface WebAnswerOptions {
-  env?: NodeJS.ProcessEnv;
+  env?: Record<string, string | undefined>;
   fetch?: typeof fetch;
   signal?: AbortSignal;
   timeoutMs?: number;
