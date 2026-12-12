@@ -1,6 +1,6 @@
 {
   "name": "pi-delegation",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Inject the delegation policy into Pi's system prompt, only in sessions that can delegate",
   "type": "module",
   "main": "src/index.ts",
@@ -38,11 +38,11 @@
     ]
   },
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": "*"
+    "@earendil-works/pi-coding-agent": "^1.10.0"
   },
   "devDependencies": {
-    "@types/node": "^24.5.2",
-    "tsx": "^4.21.0",
+    "@types/node": "^24.19.5",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.2"
   }
 }

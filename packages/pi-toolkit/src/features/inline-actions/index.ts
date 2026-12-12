@@ -147,7 +147,7 @@ async function applyThinking(env: Environment, arg: string): Promise<Outcome> {
 }
 
 async function applyTools(env: Environment, arg: string): Promise<Outcome> {
-	const known = env.pi.getAllTools().map((tool) => tool.name);
+	const known = env.pi.getAllTools().filter(tool => tool.exposure !== "hidden" && getPresetRuntime()?.allows?.(tool.name) !== false).map((tool) => tool.name);
 	let changes = parseToolChanges(arg);
 
 	if (changes.length === 0) {
@@ -190,8 +190,15 @@ async function applyTools(env: Environment, arg: string): Promise<Outcome> {
 			ordered.push(name);
 		}
 	}
+	const previous = env.pi.getActiveTools();
 	env.pi.setActiveTools(ordered);
-	return { applied: `tools ${formatToolChanges(changes)}` };
+	const actual = env.pi.getActiveTools();
+	if (actual.length !== ordered.length || ordered.some(n => !actual.includes(n))) {
+		env.pi.setActiveTools(previous);
+		return { problem: "host refused tool selection" };
+	}
+	const unloaded = changes.some(c => c.sign === "-" && env.pi.getAllTools().some(t => t.name === c.name && (t.exposure === "deferred" || t.exposure === "codemode")));
+	return { applied: `tools ${formatToolChanges(changes)}` + (unloaded ? " (undeclared, still reachable indirectly)" : "") };
 }
 
 async function applyPreset(env: Environment, arg: string): Promise<Outcome> {
@@ -269,7 +276,7 @@ function collectSources(pi: ExtensionAPI, ctx: ExtensionContext | undefined): Ac
 	const active = new Set(pi.getActiveTools());
 	return {
 		models: ctx ? availableModels(ctx).map((model) => ({ provider: model.provider, id: model.id })) : [],
-		tools: pi.getAllTools().map((tool) => ({
+		tools: pi.getAllTools().filter(t => t.exposure !== "hidden" && getPresetRuntime()?.allows?.(t.name) !== false).map((tool) => ({
 			name: tool.name,
 			description: tool.description,
 			active: active.has(tool.name),

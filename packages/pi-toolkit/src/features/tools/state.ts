@@ -44,11 +44,12 @@ export function declaresToolLoadout(entries: readonly SessionEntryCarrier[]): bo
 		if (entry?.type !== "message") {
 			continue;
 		}
-		const message = entry.message as { role?: unknown; toolsAdded?: unknown } | undefined;
+		const message = entry.message as { role?: unknown; toolsAdded?: unknown; toolsRemoved?: unknown } | undefined;
 		if (message?.role !== "system") {
 			continue;
 		}
-		return Array.isArray(message.toolsAdded) && message.toolsAdded.length > 0;
+		if ((Array.isArray(message.toolsAdded) && message.toolsAdded.length) ||
+			(Array.isArray(message.toolsRemoved) && message.toolsRemoved.length)) return true;
 	}
 	return false;
 }

@@ -80,7 +80,7 @@ class SyncTest(unittest.TestCase):
             with patch.dict(sync.os.environ, {}, clear=True):
                 with self.assertRaisesRegex(RuntimeError, "Provide CRAWL4AI_API_TOKEN"):
                     sync.crawl_content(snapshot, agent)
-            path.write_text(json.dumps({**config, "apiToken": "old-private-fixture-token"}))
+            path.write_text(json.dumps({**config, "apiToken": "old-private-fixture-token", "deepseekApiKey": "local-secret"}))
             path.chmod(0o644)
             with patch.dict(sync.os.environ, {"CRAWL4AI_API_TOKEN": "new-private-fixture-token"}):
                 content = sync.crawl_content(snapshot, agent)
@@ -88,6 +88,8 @@ class SyncTest(unittest.TestCase):
             with redirect_stdout(output):
                 sync.show([(path, content)])
                 sync.write_changes([(path, content)])
+            self.assertNotIn("local-secret", output.getvalue())
+            self.assertEqual(json.loads(path.read_text())["deepseekApiKey"], "local-secret")
             self.assertNotIn("old-private-fixture-token", output.getvalue())
             self.assertNotIn("new-private-fixture-token", output.getvalue())
             self.assertEqual(json.loads(path.read_text())["apiToken"], "new-private-fixture-token")

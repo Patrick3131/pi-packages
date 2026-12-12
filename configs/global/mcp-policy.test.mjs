@@ -9,7 +9,7 @@ function harness(t, { preset = 'ops', readOnly = false, hasUI = false, approve =
   const cwd = mkdtempSync(join(tmpdir(), 'pi-mcp-policy-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   mkdirSync(join(cwd, '.pi'));
-  writeFileSync(join(cwd, '.pi/mcp-policy.json'), JSON.stringify({ presets: { ops: 'write', research: 'read' } }));
+  writeFileSync(join(cwd, '.pi/mcp-policy.json'), JSON.stringify({ readTools: ['mcp__engagement__engagement_save'], presets: { ops: 'write', research: 'read' } }));
   const handlers = new Map();
   const name = 'mcp__engagement__engagement_save';
   let confirmations = 0;
@@ -56,4 +56,10 @@ test('missing or malformed policy fails closed and branch state clears access', 
   assert.equal(activePreset([{ type: 'custom', customType: 'preset-state', data: { name: 'ops' } }, { type: 'custom', customType: 'preset-state', data: { name: null } }]), undefined);
   assert.throws(() => parseMcpPolicy('{"presets":{"ops":"anything"}}'));
   assert.throws(() => parseMcpPolicy('{"presets":[]}'));
+});
+
+test('untrusted read hint alone never authorizes a call', t => {
+  const h = harness(t, { preset: 'research', readOnly: true });
+  writeFileSync(join(h.cwd, '.pi/mcp-policy.json'), JSON.stringify({ presets: { research: 'read' } }));
+  return h.call().then(result => assert.equal(result.block, true));
 });

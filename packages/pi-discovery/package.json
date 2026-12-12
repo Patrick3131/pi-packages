@@ -1,6 +1,6 @@
 {
   "name": "pi-discovery",
-  "version": "0.16.2",
+  "version": "0.17.0",
   "description": "Pi discovery: search, web answers, Ad Library, social metadata, YouTube and Amazon",
   "type": "module",
   "scripts": {
@@ -37,14 +37,14 @@
     ]
   },
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": "*",
-    "@earendil-works/pi-tui": "*",
+    "@earendil-works/pi-coding-agent": "^1.10.0",
+    "@earendil-works/pi-tui": "^1.10.0",
     "typebox": "*"
   },
   "devDependencies": {
-    "@types/node": "^24.5.2",
-    "tsx": "^4.21.0",
+    "@types/node": "^24.19.5",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.2",
-    "typebox": "^1.1.38"
+    "typebox": "^1.4.9"
   }
 }

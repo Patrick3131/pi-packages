@@ -87,6 +87,13 @@ def migrate(settings):
             for field in ("extensions", "skills", "prompts", "themes"):
                 if field in entry:
                     entry[field] = selectors(entry[field])
+            filters = entry.get("extensions", [])
+            if "!packages/pi-keepalive/**" in filters:
+                remaining = [v for v in filters if v != "!packages/pi-keepalive/**"]
+                if remaining:
+                    entry["extensions"] = remaining
+                else:
+                    del entry["extensions"]
         kept.append(entry)
         if is_canonical(source):
             canon.append(len(kept) - 1)

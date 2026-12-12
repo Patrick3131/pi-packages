@@ -1,0 +1,27 @@
+name: Verify toolkit
+on:
+  pull_request:
+  push:
+    branches: [main, production, "codex/**"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ["22.19.0", "24"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck && npm run typecheck:configs
+      - run: npm run test:research
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:melon-data-package
+      - run: npm pack --dry-run
+      - run: npm audit --omit=dev --audit-level=high && npm audit --audit-level=high

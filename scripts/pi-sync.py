@@ -55,6 +55,10 @@ def crawl_content(snapshot, agent):
     if not isinstance(token, str) or not token.strip() or token.startswith("${"):
         raise RuntimeError("Provide CRAWL4AI_API_TOKEN on this target; no private installed credential is available")
     desired["apiToken"] = token
+    if "deepseekApiKey" in desired:
+        raise RuntimeError("DeepSeek credentials belong only in the target config")
+    if "deepseekApiKey" in current:
+        desired["deepseekApiKey"] = current["deepseekApiKey"]
     return json.dumps(desired, indent=2) + "\n"
 
 
@@ -81,11 +85,15 @@ def changes(snapshot, agent):
 def show(planned):
     for path, content in planned:
         old = path.read_text() if path.exists() else ""
+        if path.name == "settings.json":
+            print(f"{path}: shared package declarations differ (personal settings withheld)", flush=True)
+            continue
         if path.name == "crawl4ai.json":
             def redacted(text):
                 value = json.loads(text) if text else {}
-                if "apiToken" in value:
-                    value["apiToken"] = "<configured; redacted>" if value["apiToken"] else "<missing>"
+                for key in ("apiToken", "deepseekApiKey"):
+                    if key in value:
+                        value[key] = "<configured; redacted>" if value[key] else "<missing>"
                 return json.dumps(value, indent=2) + "\n" if text else ""
             old, content = redacted(old), redacted(content)
             print(f"{path}: credential contents redacted; installed copy/backups are private", flush=True)
@@ -126,6 +134,8 @@ def target(args, checkout):
     env["PATH"] = args.pi_bin_dir + os.pathsep + env.get("PATH", "") if args.pi_bin_dir else env.get("PATH", "")
     if not shutil.which("pi", path=env["PATH"]):
         raise RuntimeError("pi executable not found")
+    version = subprocess.check_output(["pi","--version"], cwd=agent, env=env, text=True).strip()
+    print(f"{agent}: Pi runtime {version}", flush=True)
     current = json.loads((agent / "settings.json").read_text())
     toolkit = getattr(args, "toolkit_only", False)
     migration = None

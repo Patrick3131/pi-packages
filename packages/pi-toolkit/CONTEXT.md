@@ -26,8 +26,7 @@ observations are separate. Package/resource paths link to source evidence and
 observed capability relationships; unknown introspection is never converted to
 absence. Standard managed cache paths are local evidence, not package resolution.
 
-Optional runtime adapters typecheck against 0.99.1, with newer host introspection
-guarded. Provider status uses configured-auth metadata only, never credentials.
+Runtime adapters target Pi 1.10 and guard optional introspection. Provider status uses configured-auth metadata only, never credentials.
 MCP declarations/registrations expose policy/tool metadata, not endpoint secrets
 or invented connection state. Runtime-specific limitations are documented in
 README and visible warnings.
@@ -38,3 +37,5 @@ pi-sync --toolkit-only path updates the published shared package and invokes tha
 narrow mapping without the normal shared-config replacement. Fresh restore maps
 before legacy normalization. User/global and configured remote are the only live
 consumer scope; project-owned references require separate approval.
+
+Validate the whole preset before mutation. Preserve the branch snapshot across switches, apply sparse project overrides on clear, and keep loader inspection read-only.

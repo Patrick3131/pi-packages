@@ -60,7 +60,7 @@ This does not copy shared presets or replace unrelated config. It maps verified 
 
 ### Native MCP and compaction
 
-Requires Pi 0.99.0 or newer. Pi owns MCP connections, codemode, tool discovery,
+Requires Pi 1.10.0 or newer. Pi owns MCP connections, codemode, tool discovery,
 and between-turn compaction.
 
 `configs/global/mcp-policy.ts` is restored as a personal extension. Project
@@ -299,3 +299,46 @@ Configure npm trusted publishing for `@melonlabs/melon-data` with repository `Pa
 Build the shared client locally with `npm run build:melon-data`. Both registry tarballs include compiled ESM and TypeScript declarations. The Git dependency’s prepare step builds the client when dev dependencies are installed. Pi's production Git install can load the extension sources with dev dependencies omitted. Existing Pi installations can keep using `git:github.com/Patrick3131/pi-packages` with their extension filters.
 
 Pi supplies host imports to its extensions. Host peer declarations belong in the extension workspaces so that Node-only consumers can install the SDK or toolkit without pulling in the Coding Agent runtime.
+
+## Research in Pi 1.10
+
+Install with `pi install git:github.com/Patrick3131/pi-packages`. Update with
+`pi update git:github.com/Patrick3131/pi-packages`. Start a new agent after a Pi
+upgrade. For extension changes alone, use `/reload`.
+
+In a general session enable native `+tool_search` and/or `+codemode`. In an SDK
+host include `createToolSearchExtension()` and `createCodemodeExtension()` in the
+resource loader's extension factories and allow the corresponding tools. With
+neither loader a fresh session keeps permitted direct defaults. Pi owns search
+and branch persistence. A preset never enables a missing loader automatically.
+
+| Decision in priority order | Effect |
+|---|---|
+| Provider disabled by environment, missing interaction capability, project false or invalid tools file | Unavailable, including nested calls. Repair configuration and reload. |
+| Host exclusion or child allowlist | Restricts the catalog. Explicit named selections such as `--tools crawl,crawl_read` pin specialist tools. |
+| Restrictive preset | Only named tools and capabilities delegated to selected native loaders. Exclude both loaders for a closed list. |
+| Project `.pi/tools.json` true | Pin on a fresh general session. Omit a key to follow provider defaults. |
+| Default | Defer crawl, saved reads, Reddit and YouTube. Other discovery providers require opt-in. |
+
+Set `DISCOVERY_WEB_ANSWER_ENABLED=1` or `DISCOVERY_WEB_SEARCH_ENABLED=1`
+for cited answers or raw links. The same pattern applies to `AD_LIBRARY`,
+`AMAZON` and `SOCIAL`. Explicit false disables a family even for specialists.
+Network calls can incur provider costs. Crawl may write local files. Interaction
+requires its own capability and approval in the current UI.
+
+Inspect with `/tools list`, `/tools search captions`, `/tools explain crawl_read`
+and `/tools stats` before migrating. These do not load tools or write preferences.
+Back up project files before changing explicit booleans. Review `/overview` for
+runtime and cached Git drift. Search an exact name with limit 1, explore with
+2–3 and broaden on a miss. Pass the returned manifest path to `crawl_read` for
+follow-ups. Codemode can call the pair without declaring either schema.
+
+For direct exposure set `PI_RESEARCH_PROFILE=direct` and start a fresh session.
+All restrictions still apply. To roll back a deployment restore the target's
+settings backup, pin the previous known-good Git revision, restart and verify
+the roster and denied calls. Use `scripts/pi-sync --check` before an explicitly
+requested fleet update. It does not update Pi itself.
+
+Toolkit releases use GitHub Packages. The standalone SDK release workflow
+`publish-melon-data.yml` uses npm trusted publishing from its own tag via
+GitHub Actions OIDC. No developer's npm login or saved publish token is required.

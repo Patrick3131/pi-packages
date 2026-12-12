@@ -5,7 +5,9 @@ export const crawlToolDefinition = {
 
     name: "crawl",
     label: "Crawl Website",
-    description: "Crawl known HTTP(S) URLs through the configured browser service; egress is server-managed. Saves complete bodies by default and returns a compact index with exact paths for crawl_read. Examples: {\"urls\":[\"https://example.com/docs\"]}; \"deepCrawl\":{\"maxDepth\":2,\"maxPages\":20,\"allowedDomains\":[\"example.com\"]} for bounded discovery. Inline previews are capped at 12,000 characters; save=false opts out.",
+    description: "Fetch URL or scrape website with browser-rendered HTML or Markdown. Recursive crawl supported. Saves complete pages by default.",
+    namespace: { name: "crawl", instructions: "Use exact saved paths with crawl_read. Browser interaction requires approval." },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     promptSnippet: "Crawl known URLs; complete files, manifest/index and exact paths by default—then use crawl_read.",
     promptGuidelines: [
       "Pass only urls by default.",

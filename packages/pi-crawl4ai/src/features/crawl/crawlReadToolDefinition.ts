@@ -5,14 +5,12 @@ import { DEFAULT_MAX_CHARS } from "./crawlReadCore";
 export const crawlReadToolDefinition = {
 
     name: "crawl_read",
+    outputSchema: Type.Object({ text: Type.String(), evidence: ReadEvidenceSchema }),
     structuredOutputSchema: ReadEvidenceSchema,
     label: "Read Crawl Output",
-    description:
-      "Progressively read a saved crawl page without dumping the whole file into context. " +
-      "The path may be an exact page path, crawl-manifest.json, session directory, or page URL; " +
-      "use url with a manifest/session path to resolve a page. " +
-      "Modes: outline (default), chunks (optional query), window (line range), full (hard-capped). " +
-      "Optionally use extractor=trafilatura for an article view of retained HTML; originals remain available.",
+    description: "Read saved crawl page, search manifest or chunks, extract article text from retained HTML without refetching.",
+    namespace: { name: "crawl", instructions: "Use exact saved paths with crawl_read. Browser interaction requires approval." },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     promptSnippet:
       "Read saved crawl pages or resolve a page URL through crawl-manifest.json via outline/chunks/window/full.",
     promptGuidelines: [

@@ -1,3 +1,5 @@
+import { permitted } from "../../research-policy.js";
+import { researchDisabled } from "../../config.js";
 import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import { getAgentDir, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -55,7 +57,7 @@ export function registerBatchRecovery(pi: ExtensionAPI): void {
   // Before the next prompt the prior run's messages have reached the session store.
   // This also runs in a fresh session in the same project after a process exit.
   pi.on("before_agent_start", async (_event, ctx) => {
-    if (!pi.getActiveTools().includes("ad_library")) return;
+    if (researchDisabled("ad_library") || !permitted("ad_library", ctx) || !pi.getActiveTools().includes("ad_library")) return;
     const options = { journalDir: projectJournal(ctx.cwd), signal: AbortSignal.timeout(3_000) };
     try {
       const recovered = await recoverAdLibraryBatches(options);
@@ -80,7 +82,7 @@ export function registerBatchRecovery(pi: ExtensionAPI): void {
   });
 
   pi.on("agent_end", async (event, ctx) => {
-    if (!ctx.sessionManager.getSessionFile()) return;
+    if (researchDisabled("ad_library") || !permitted("ad_library", ctx) || !ctx.sessionManager.getSessionFile()) return;
     const delivered = new Set(event.messages.flatMap(receiptsIn));
     if (!delivered.size) return;
     const persisted = deliveredReceipts(ctx);

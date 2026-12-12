@@ -134,3 +134,5 @@ The standalone SDK and the toolkit's `./melon-data` subpath share one client imp
 Keep extension host peers in the Pi workspace manifests. The root toolkit and SDK must support plain Node consumers without a Coding Agent or TUI runtime. Ship the work scaffold and extension resources in the toolkit. Limit the standalone public SDK to its compiled client, declarations, license and user documentation.
 
 Release the root toolkit to GitHub Packages with a `v<toolkit-version>` tag and the SDK to npmjs.org with a separate `melon-data-v<sdk-version>` tag. Use the root README for install, registry access and migration instructions.
+
+Run `npm run test:research` and `npm run test:melon-data-package` before tagging. Keep Pi 1.10 host pins aligned and the standalone research policy copies identical. Use the paired evidence in docs/work for ranking and declaration budgets.

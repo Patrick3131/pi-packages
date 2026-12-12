@@ -37,6 +37,7 @@ jobs:
           RELEASE_TAG: ${{ steps.source.outputs.tag }}
         run: node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("package.json")); if(process.env.RELEASE_TAG !== "v"+p.version) throw new Error("Tag must match package version");'
       - run: npm ci
+      - run: npm run test:research
       - run: npm test
       - run: npm run typecheck
       - run: npm run build:melon-data

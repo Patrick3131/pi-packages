@@ -1,3 +1,4 @@
+import { researchRegistry } from "./research-policy";
 /**
  * pi-crawl4ai - Pi extension for web crawling with crawl4ai
  *
@@ -7,8 +8,7 @@
  * Egress/proxy is owned by the crawl4ai server (operator pinning proxy).
  * This client never sends proxy credentials in the request body.
  *
- * Startup on/off is owned by `.pi/tools.json` (`/tools`). This package only
- * registers capabilities only; activation remains owned by /tools and presets.
+ * Register permitted research on demand and preserve explicit direct pins.
  *
  * Configuration (environment variables):
  * - CRAWL4AI_BASE_URL: crawl4ai Docker API URL (default: http://localhost:11235)
@@ -58,9 +58,11 @@ export * from "./features/crawl/outline";
 export default function (pi: ExtensionAPI) {
   const config = loadConfig();
 
-  registerCrawlTool(pi, config);
-  registerCrawlReadTool(pi, config);
-  registerCrawlInteractTool(pi, config);
+  const research = researchRegistry(pi, name => name === "crawl_interact" &&
+    /^(0|off|no|false)$/i.test(process.env.CRAWL4AI_INTERACTION_ENABLED?.trim() ?? ""));
+  registerCrawlTool(research, config);
+  registerCrawlReadTool(research, config);
+  registerCrawlInteractTool(research, config);
 
   pi.registerCommand("crawl-status", {
     description: "Check service health on demand; add extractor to check optional Python extraction",

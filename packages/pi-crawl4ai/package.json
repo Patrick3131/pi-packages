@@ -1,6 +1,6 @@
 {
   "name": "pi-crawl4ai",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Pi extension for web crawling with crawl4ai",
   "type": "module",
   "main": "dist/index.js",
@@ -54,16 +54,16 @@
     }
   },
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-coding-agent": "^1.10.0",
     "typebox": "*"
   },
   "devDependencies": {
     "@types/jest": "^29.5.12",
-    "esbuild": "^0.27.4",
+    "esbuild": "^0.27.7",
     "jest": "^29.7.0",
-    "ts-jest": "^29.1.2",
+    "ts-jest": "^29.4.15",
     "tsup": "^8.0.0",
-    "typebox": "^1.1.38",
+    "typebox": "^1.4.9",
     "typescript": "^5.0.0"
   },
   "dependencies": {

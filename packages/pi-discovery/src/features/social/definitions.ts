@@ -337,8 +337,9 @@ function postParameters() {
 export const socialProfileDefinition = {
   name: "social_profile",
   label: "Social profile",
-  description:
-    "Look up one public Instagram or TikTok profile: identity, follower/following/post counts, bio and bio links. One profile query only, so this is the cheap lookup before any sample. Private profile metadata can be returned, but private posts, stories and comments are never fetched. Counts are as observed and may be null; media URLs are references only. TikTok adds total_like_count; pass platform='tiktok' for TikTok.",
+  description: "Instagram or TikTok creator bio, followers, counts and profile links. Null counts are unknown.",
+  namespace: { name: "social", instructions: "Preserve unknown counts and sample limits. Do not retry partial samples." },
+  annotations: { readOnlyHint: true, openWorldHint: true },
   promptSnippet:
     "social_profile(username|url): one public profile lookup",
   promptGuidelines: [
@@ -351,8 +352,9 @@ export const socialProfileDefinition = {
 export const socialProfilePostsDefinition = {
   name: "social_profile_posts",
   label: "Social profile posts",
-  description:
-    "Return one public Instagram or TikTok profile plus a bounded sample of posts (default 12, max 50); Instagram posts are hydrated, TikTok posts come from the signed listing in one page per 12 records behind its gate. Costs roughly one profile query, one listing pass per 12 candidates and one hydration per candidate, so it is materially more expensive than social_profile. Order is upstream encounter order: pinned posts may lead and this is not a latest-chronological feed. partial=true is not a retry signal; inspect failed_posts, sample_failure (including retry_after_s) and truncation before deciding another call is worth the cost. Continuation is tri-state: true means unselected candidates remained, false means proven exhaustion, null means unknown. Media URLs are references only and may expire.",
+  description: "Instagram or TikTok engagement metrics and content for a creator post sample. Pinned posts may appear first. Order is not chronological.",
+  namespace: { name: "social", instructions: "Preserve unknown counts and sample limits. Do not retry partial samples." },
+  annotations: { readOnlyHint: true, openWorldHint: true },
   promptSnippet:
     "social_profile_posts(username|url, max_posts): sample posts; social_profile_posts(scan_id): read an existing Instagram scan",
   promptGuidelines: [
@@ -371,8 +373,9 @@ export const socialProfilePostsDefinition = {
 export const socialPostDefinition = {
   name: "social_post",
   label: "Social post",
-  description:
-    "Look up one exact public Instagram post by shortcode or URL, or a TikTok post by video_id plus author username, or a TikTok post URL. One post query; returns the actual author, caption, content type, hidden/null-explicit counts, carousel children and media URL references. No media is downloaded and counts can be hidden, zero or unknown.",
+  description: "Look up one individual post, video or carousel by URL on Instagram or TikTok. Return caption, author and counts.",
+  namespace: { name: "social", instructions: "Preserve unknown counts and sample limits. Do not retry partial samples." },
+  annotations: { readOnlyHint: true, openWorldHint: true },
   promptSnippet:
     "social_post(shortcode|url|video_id+username): one exact public post record",
   promptGuidelines: [

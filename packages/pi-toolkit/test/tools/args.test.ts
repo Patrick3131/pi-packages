@@ -64,7 +64,7 @@ test("completions offer print, then matching tool names", () => {
 	);
 	assert.deepEqual(
 		getToolsArgumentCompletions("s", tools)?.map((item) => item.value),
-		["save"],
+		["search", "stats", "save"],
 	);
 
 	const afterPrint = getToolsArgumentCompletions("print ", tools);

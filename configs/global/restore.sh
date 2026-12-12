@@ -242,7 +242,7 @@ packages = filtered_packages
 existing = {source_of(entry) for entry in packages}
 for item in wanted:
     if item not in existing:
-        packages.append({"source": item, "extensions": ["!packages/pi-keepalive/**"]} if item.endswith("/pi-packages") else item)
+        packages.append(item)
         changed = True
 for index, entry in enumerate(packages):
     if source_of(entry) != "git:github.com/Patrick3131/pi-packages":
@@ -261,13 +261,6 @@ for index, entry in enumerate(packages):
             entry["skills"] = remaining
         else:
             del entry["skills"]
-        changed = True
-    exclusions = entry.get("extensions")
-    if exclusions is None:
-        entry["extensions"] = ["!packages/pi-keepalive/**"]
-        changed = True
-    elif exclusions and "!packages/pi-keepalive/**" not in exclusions:
-        exclusions.append("!packages/pi-keepalive/**")
         changed = True
 if changed:
     settings["packages"] = packages

@@ -32,7 +32,7 @@ describe("pi-crawl4ai registration and on-demand status", () => {
   it("does not change the active set at startup", () => {
     const { pi, activeTools } = createMockPi(["read", "crawl", "crawl_read"]);
     extension(pi);
-    expect(pi.setActiveTools).not.toHaveBeenCalled(); expect(pi.on).not.toHaveBeenCalled(); expect(activeTools).toEqual(["read", "crawl", "crawl_read"]);
+    expect(pi.setActiveTools).not.toHaveBeenCalled(); expect(pi.on).toHaveBeenCalledWith("session_start", expect.any(Function)); expect(activeTools).toEqual(["read", "crawl", "crawl_read"]);
   });
   it.each([{ tools: ["read"] }, { tools: ["crawl"] }, { tools: ["crawl", "crawl_read"] }, { tools: [] }])("preserves external tool allowlists across reload (%j)", ({ tools }) => {
     const { pi, activeTools, commands } = createMockPi(tools);

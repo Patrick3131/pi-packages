@@ -152,3 +152,5 @@ Use the current host's tools. Delegation requires authorization in the request o
 - Templates: `../_shared/templates/`
 - Testing policy: `../_shared/testing-policy.md`
 - Related skills: `../implement-tdd-review-runner/SKILL.md`, `../plan-and-implement-runner/SKILL.md`
+
+When checking available capabilities, include permitted on-demand tools reachable through an active host loader.

@@ -32,7 +32,7 @@ test("declared tools stay toggleable and indirect tools are listed read-only", (
 		{ value: INDIRECT_SECTION_VALUE, label: INDIRECT_SECTION_LABEL, kind: "header" },
 	);
 	assert.equal(rows[3]?.selectable, false);
-	assert.equal(rows[3]?.badge, "deferred");
+	assert.equal(rows[3]?.badge, "loaded");
 	assert.equal(rows[4]?.selectable, false);
 	assert.equal(rows[4]?.badge, "codemode");
 });

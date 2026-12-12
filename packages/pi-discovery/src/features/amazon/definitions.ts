@@ -196,8 +196,9 @@ const asinField = Type.String({
 export const amazonNewReleasesDefinition = {
   name: "amazon_new_releases",
   label: "Amazon New Releases",
-  description:
-    "Read one Amazon New Releases page through the discovery service. node is a department slug (baby-products) or slug/numeric subcategory; page is one provider page 1-5. Items carry ASIN, title, price, rating/reviews, listing position, badge, sponsored flag, node and canonical product URL. New Releases has no byline or date: brand is usually null and there is no launch date, so this listing cannot date a launch by itself; diff successive sweeps for new ASINs. One client call per page, cached responses report zero usage; no client retry.",
+  description: "Amazon New Releases rankings by department. A listing cannot prove a launch date.",
+  namespace: { name: "amazon", instructions: "Sort order and listing dates do not prove launch dates." },
+  annotations: { readOnlyHint: true, openWorldHint: true },
   promptSnippet:
     "amazon_new_releases(node, page): one Amazon New Releases page, no dates",
   promptGuidelines: [
@@ -221,8 +222,9 @@ export const amazonNewReleasesDefinition = {
 export const amazonSearchDefinition = {
   name: "amazon_search",
   label: "Amazon search",
-  description:
-    "Search Amazon through the discovery service with a server-owned sort: newest (date-desc-rank) by default, or relevance. keyword is 1-120 characters; node is a numeric browse node or slug/numeric. Items carry ASIN, title, price, rating/reviews, listing position, badge, sponsored flag and canonical product URL. Newest-sorted and relevance-sorted search are discovery only, not launch signals. One client call per page (pages 1-5), cached responses report zero usage; no client retry.",
+  description: "Find Amazon newest products by category or product keyword. Sort by newest or relevance.",
+  namespace: { name: "amazon", instructions: "Sort order and listing dates do not prove launch dates." },
+  annotations: { readOnlyHint: true, openWorldHint: true },
   promptSnippet:
     "amazon_search(keyword, node, page, sort): one Amazon discovery page",
   promptGuidelines: [
@@ -253,8 +255,9 @@ export const amazonSearchDefinition = {
 export const amazonProductDefinition = {
   name: "amazon_product",
   label: "Amazon product detail",
-  description:
-    "Read one Amazon product detail page through the discovery service. asin is canonicalized to upper case. Returns brand, manufacturer, seller, price, rating/reviews, date_first_available, release_date, variation parent/count, category path, best sellers rank, bullet points, brand-store/video/subscription flags and provider warnings. date_first_available is sparse provider evidence: brand-new ASINs usually omit it, so never treat it as a launch date. One client call, cached responses report zero usage; no client retry.",
+  description: "Look up ASIN details, price, seller, ratings and availability evidence. Dates are sparse.",
+  namespace: { name: "amazon", instructions: "Sort order and listing dates do not prove launch dates." },
+  annotations: { readOnlyHint: true, openWorldHint: true },
   promptSnippet:
     "amazon_product(asin): one Amazon product page, sparse date evidence",
   promptGuidelines: [

@@ -26,6 +26,7 @@ export function registerCrawlReadTool(pi: ExtensionAPI, config: Crawl4AIConfig):
       return {
         content: [{ type: "text", text: result.text }],
         details: result.details,
+        structuredContent: { text: result.text, evidence: result.details.evidence },
         structuredOutput: result.details.evidence,
       };
     },

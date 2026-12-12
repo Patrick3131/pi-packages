@@ -122,3 +122,5 @@ text or introducing another store. Service errors translate transport/block
 aliases while retaining safe code, observed phase and uncertain-effect metadata.
 
 Read-time article extraction reuses the existing manifest evidence views. It preserves original view hashes, records a derived lossy view, and never changes acquisition success. The harness-neutral `executeCrawlRead` is asynchronous; hosts inject Python path, cancellation and deadline. Failed extraction leaves acquisition/source eligibility intact.
+
+Keep crawl and crawl_read discoverable together. Only saved results advertise a manifest follow-up. Gate crawl_interact on the capability and interactive consent, including nested calls.

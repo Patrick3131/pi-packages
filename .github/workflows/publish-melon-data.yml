@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
+
       - name: Verify SDK name and version against the tag
         env:
           RELEASE_TAG: ${{ github.ref_name }}
@@ -28,15 +28,12 @@ jobs:
           assert.equal(process.env.RELEASE_TAG, "melon-data-v" + pkg.version);
           JS
       - run: npm ci
+      - run: npm run test:research
       - run: npm test
       - run: npm run typecheck
       - run: npm run build:melon-data
       - run: npm run test:melon-data-package
       - name: Publish SDK
-        # The optional npm token bootstraps the first publish. Subsequent
-        # releases use npm's trusted publisher configured for this workflow.
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.MELON_DATA_NPM_TOKEN }}
         run: npm publish --workspace=@melonlabs/melon-data --registry=https://registry.npmjs.org --access=public --provenance
 
   verify:

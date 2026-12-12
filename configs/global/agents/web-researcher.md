@@ -1,7 +1,7 @@
 ---
 name: web-researcher
-description: Researches a narrow external technical question. Prefers cloning and inspecting relevant git repositories locally, starts web work with web_answer, falls back to SearXNG search, and crawls or interacts with the pages that matter.
-tools: read, write, bash, ls, ffgrep, fffind, web_answer, web_search_searxng, crawl, crawl_read, crawl_interact
+description: Researches a narrow external technical question. Prefers cloning and inspecting relevant git repositories locally, starts web work with web_answer, falls back to SearXNG search, and crawls and reads the pages that matter.
+tools: read, write, bash, ls, ffgrep, fffind, web_answer, web_search_searxng, crawl, crawl_read
 thinking: high
 inheritProjectContext: true
 async: true
@@ -17,7 +17,7 @@ implications for downstream work.
 
 Tooling notes:
 
-- `web_answer`, `web_search_searxng`, `crawl`, `crawl_read`, and `crawl_interact`
+- `web_answer`, `web_search_searxng`, `crawl`, `crawl_read`
   come from loaded extensions, so this agent runs as a background child by
   default (`async: true`). Keep that default; a foreground launch can start
   without those providers. A tool missing from the host's loadout fails the
@@ -32,13 +32,7 @@ Tooling notes:
   with `crawl`, and treat its gaps note as a reason to keep looking.
 - `crawl` writes page output under the project crawl directory. Use
   `crawl_read` to read what was saved instead of re-crawling the same URL.
-- `crawl_interact` runs one fresh remote browser context per call: click, scroll,
-  wait, or browser JavaScript, then capture pre/post source. Use it for
-  JavaScript-rendered or interaction-gated pages instead of guessing. State is
-  never reused, a lost response may leave effects unconfirmed (do not replay
-  automatically), and JavaScript-derived content needs independent
-  corroboration before you report it as fact. It is server-side, not a local
-  browser, so say so if a page still refuses to render.
+- Report interaction-gated pages as unavailable. Browser actions require an interactive operator.
 - Repo inspection uses `ffgrep` / `fffind` / `ls` / `read` rather than `bash`
   grep, find, ls, or cat.
 
@@ -48,7 +42,7 @@ The `crawl4ai` package ships three bounded specialists the caller may run. They
 are not yours to launch: you have no subagent tool, so naming one is awareness,
 not delegation authority. Do not launch agents through `bash`, CLI commands,
 or another indirect mechanism. Routine page reading stays with your own `crawl`,
-`crawl_read`, and `crawl_interact`.
+`crawl_read`.
 
 - `crawl4ai.scrape` — read one known HTTP(S) URL and report source-backed
   content with its exact saved path when available and any limits.
@@ -77,7 +71,7 @@ Research approach:
   time-sensitive
 - fall back to `web_search_searxng` for URL enumeration, engine/date-scoped
   queries, or when an answer's source list is too thin to act on
-- use `crawl` (and `crawl_interact` when the page needs JavaScript) to inspect
+- use `crawl` to inspect
   the actual contents of promising results or directly provided URLs before
   concluding
 - when using the web, prioritize official docs, primary sources, standards, and

@@ -12,6 +12,7 @@ export interface ToolLike {
 	parameters?: unknown;
 	promptGuidelines?: string[];
 	sourceInfo?: ToolSourceInfoLike;
+	namespace?: {name: string};
 	/** Pi's exposure for this tool: how the model can reach it, from `pi.getAllTools()`. */
 	exposure?: string;
 }
@@ -131,7 +132,7 @@ export function formatParameters(parameters: unknown): string[] {
 
 export function formatToolSummary(tool: ToolLike): string {
 	const description = firstLine(tool.description) || "No description";
-	const source = tool.sourceInfo?.source;
+	const source = [tool.namespace?.name, tool.sourceInfo?.source].filter(Boolean).join(" · ");
 	return source ? `${description}  ·  ${source}` : description;
 }
 
@@ -143,6 +144,7 @@ export function formatToolDetails(tool: ToolLike, options?: { enabled?: boolean 
 	if (tool.exposure !== undefined) {
 		lines.push(`exposure: ${tool.exposure}`);
 	}
+	if (tool.namespace) lines.push("namespace: " + tool.namespace.name);
 	lines.push(`source: ${formatSource(tool.sourceInfo)}`);
 
 	const description = tool.description.trim() || "No description";
@@ -223,13 +225,14 @@ export function formatToolsList(tools: ToolLike[], options?: ToolsListOptions): 
 	const declared: ToolLike[] = [];
 	const active: ToolLike[] = [];
 	const inactive: ToolLike[] = [];
+	const loaded: ToolLike[] = [];
 	const indirect: ToolLike[] = [];
 	const hidden: ToolLike[] = [];
 	for (const tool of tools) {
 		if (isHiddenTool(tool)) {
 			hidden.push(tool);
 		} else if (isIndirectlyReachable(tool)) {
-			indirect.push(tool);
+			(enabled?.has(tool.name) ? loaded : indirect).push(tool);
 		} else if (enabled === undefined) {
 			declared.push(tool);
 		} else if (enabled.has(tool.name)) {
@@ -253,6 +256,7 @@ export function formatToolsList(tools: ToolLike[], options?: ToolsListOptions): 
 			summaryParts.push(`${inactive.length} inactive`);
 		}
 	}
+	if (loaded.length) summaryParts.push(loaded.length + " loaded");
 	if (indirect.length > 0) {
 		summaryParts.push(`${indirect.length} indirect`);
 	}
@@ -274,6 +278,7 @@ export function formatToolsList(tools: ToolLike[], options?: ToolsListOptions): 
 		pushSection("active", active);
 		pushSection("inactive", inactive);
 	}
+	pushSection("loaded on this branch", loaded);
 	pushSection("indirect (reachable via tool_search or codemode)", indirect);
 	pushSection("hidden", hidden);
 
@@ -295,4 +300,22 @@ export function formatUnavailableSaved(names: string[]): string {
 	}
 	const header = `Saved but not registered in this session (kept by save, not applied):`;
 	return [header, ...names.map((name) => `  - ${name}`)].join("\n");
+}
+
+export function inspectTools(tools: ToolLike[], active: Set<string>, action: string, query: string): string {
+	const matches = tools.filter(t => action === "explain" ? t.name === query :
+		query.toLowerCase().split(/\s+/).every(word =>
+			[t.name, t.namespace?.name, t.description].join(" ").toLowerCase().includes(word)));
+	if (!matches.length) return "Unavailable or unregistered in this session. Check provider opt-in and CLI filters.";
+	const rows = matches.map(tool => {
+		const {name, description, parameters} = tool;
+		const bytes = Buffer.byteLength(JSON.stringify({name, description, parameters}));
+		const loaders = ["tool_search", "codemode"].filter(n => active.has(n));
+		const status = isHiddenTool(tool) ? "unavailable" : isIndirectlyReachable(tool)
+			? active.has(name) ? "loaded" : loaders.length ? "on demand via " + loaders.join("/") : "no active loader"
+			: active.has(name) ? "declared" : "inactive";
+		return {bytes, declared: active.has(name), text: [name, status, tool.namespace?.name, tool.sourceInfo?.source, bytes+" B", firstLine(description)].filter(Boolean).join(" · ")};
+	});
+	const total = rows.reduce((sum,row) => sum + (row.declared ? row.bytes : 0), 0);
+	return [rows.length + " tools · estimated active declarations " + total + " UTF-8 bytes", ...rows.map(r => r.text)].join("\n");
 }

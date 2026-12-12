@@ -44,8 +44,7 @@ npm run typecheck --workspace=packages/pi-discovery
 
 `typebox` is supplied by Pi; declare it as a peer, not a runtime dependency.
 
-Environment reads belong in src/config.ts. Default-off uses native ToolDefinition.defaultActive;
-project/preset/loadout ownership stays with Pi/toolkit. Answer validates wire data,
+Environment reads belong in src/config.ts. The registration policy gates opt-ins and checks project denials again at execution. Answer validates wire data,
 keeps search evidence distinct from citations and never retries. Auth is server-owned.
 
 Keep the default HTTP timeout above the maximum exposed server budget. Queue
@@ -126,3 +125,5 @@ structured output. Show server rate limits without retrying.
 For indexed Reddit snippets, prefer the supplied evidence permalink. On Amazon
 New Releases, keep ranked ASINs without rendered cards separate from populated
 items and accept older responses that omit candidate coverage.
+
+Use native namespaces and deferred exposure for permitted families. Test explicit opt-outs through search and codemode. Keep SDK evidence independent of Pi.

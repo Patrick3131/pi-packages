@@ -11,7 +11,7 @@ import policy from './mcp-policy.ts';
 test('native codemode cannot bypass preset permissions through deferred tools', async () => {
   const cwd = mkdtempSync(join(tmpdir(), 'pi-native-policy-'));
   mkdirSync(join(cwd, '.pi'));
-  writeFileSync(join(cwd, '.pi/mcp-policy.json'), JSON.stringify({ presets: { research: 'read', ops: 'write' } }));
+  writeFileSync(join(cwd, '.pi/mcp-policy.json'), JSON.stringify({ readTools: ['mcp__test__read'], presets: { research: 'read', ops: 'write' } }));
   let reads = 0;
   let writes = 0;
   const manager = SessionManager.inMemory(cwd);

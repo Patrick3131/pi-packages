@@ -10,10 +10,7 @@
     "npm:pi-tool-discipline",
     "npm:pi-better-edit",
     {
-      "source": "git:github.com/Patrick3131/pi-packages",
-      "extensions": [
-        "!packages/pi-keepalive/**"
-      ]
+      "source": "git:github.com/Patrick3131/pi-packages"
     }
   ],
   "extensions": [],

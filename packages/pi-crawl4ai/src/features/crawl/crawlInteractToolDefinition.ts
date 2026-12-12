@@ -13,7 +13,10 @@ export const cardExtractionSchema = Type.Object({
 export const crawlInteractToolDefinition = {
   name: "crawl_interact",
   label: "Interact with Website",
-  description: "Navigate and interact in one fresh remote browser context. Click, scroll, wait or execute browser JavaScript, then capture complete pre/post source artifacts. No browser state is reused. JavaScript-influenced content is labeled and requires independent corroboration for factual saves. A lost response may leave effects unconfirmed: never automatically replay. Egress remains server-managed.",
+  description: "Dynamic page interaction in a fresh browser. Click, scroll, wait, wait for selector or evaluate JavaScript. Never replay unconfirmed actions.",
+  namespace: { name: "crawl", instructions: "Use exact saved paths with crawl_read. Browser interaction requires approval." },
+  annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+  promptGuidelines: ["JavaScript-influenced content needs independent corroboration. Egress is server-managed. Do not repeat an action after a lost response."],
   promptSnippet: "Expand dynamic content or execute browser JavaScript through the remote service; inspect saved source with crawl_read.",
   parameters: Type.Object({
     url: Type.String(),

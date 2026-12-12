@@ -73,3 +73,5 @@ extension should be loaded.
 ## Melon Data clients
 
 The standalone SDK (`@melonlabs/melon-data`) and toolkit subpath (`@patrick3131/pi-packages/melon-data`, or `pi-packages/melon-data` for the Git alias) expose the same Node ESM client and TypeScript declarations. Pi tool adapters share the discovery and crawl cores. Applications supply service access, cancellation and a private working directory where required. Installing the standalone SDK on public npm is independent of GitHub Packages authentication. See the [release and migration guide](README.md#melon-data-for-node-applications).
+
+Pi 1.10 owns native loaders and branch history. Research extensions register independently and enforce hard denies at execution. The toolkit manages sparse project defaults, reversible presets and inspection. The root ships parse5 for crawl source. Node clients only import the compiled Melon Data entry.

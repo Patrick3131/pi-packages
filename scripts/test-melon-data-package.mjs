@@ -1,7 +1,7 @@
 // Exercise the shipped files outside the workspace so npm symlinks cannot hide missing dependencies.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -75,6 +75,15 @@ assert.match(result.text, /example\\.org/);
   `], { cwd: app, encoding: "utf8" });
   assert.equal(result.trim(), "ok");
   console.log("Melon Data packed consumer checks passed.");
+  const shipped = join(app, "node_modules/@patrick3131/pi-packages");
+  assert.ok(!existsSync(join(app, "node_modules/@earendil-works/pi-coding-agent")));
+  assert.ok(!existsSync(join(app, "node_modules/@earendil-works/pi-tui")));
+  execFileSync(process.execPath, ["scripts/prepare-melon-data.mjs"], {cwd:shipped,stdio:"inherit"});
+  execFileSync(process.execPath, ["-e", 'require.resolve("parse5")'], {cwd:shipped});
+  const host = JSON.parse(readFileSync(join(root,"package.json"))).devDependencies["@earendil-works/pi-coding-agent"];
+  execFileSync("npm", ["install","--ignore-scripts","--no-audit","--no-fund","@earendil-works/pi-coding-agent@"+host], {cwd:app,stdio:"inherit"});
+  copyFileSync(join(root,"scripts/packed-host.mjs"),join(app,"packed-host.mjs"));
+  execFileSync(process.execPath, ["packed-host.mjs"], {cwd:app,stdio:"inherit",env:{...process.env,HOME:app,PI_CODING_AGENT_DIR:app}});
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

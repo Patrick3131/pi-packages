@@ -1,11 +1,24 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { VERSION } from "@earendil-works/pi-coding-agent";
 import { activePresetName, sameToolSet } from "../tools/state.js";
 import { parsePresetsJson } from "../presets/config.js";
 import { parseProjectToolsJson } from "../tools/project-config.js";
 import { anchor, localPath, object, packageIdentity, safeSource, string, strings } from "./normalize.js";
 import type { CollectOptions, Item, Overview, Source } from "./types.js";
 
+// Only compare local refs. Missing or packed refs are unknown, never proof of freshness.
+function revision(directory: string): {Revision:string; Drift:string} {
+ const git = join(directory, ".git");
+ const read = (file:string) => {try{return readFileSync(join(git,file),"utf8").trim();}catch{return "";}};
+ const head = read("HEAD");
+ const branch = /^ref: refs\/heads\/([A-Za-z0-9_-]+)$/.exec(head)?.[1];
+ const sha = branch ? read("refs/heads/"+branch) : head;
+ const cached = branch ? read("refs/remotes/origin/"+branch) : "";
+ const valid = (value:string) => /^[a-f0-9]{40}$/.test(value);
+ return {Revision: valid(sha)?sha:"unknown", Drift: valid(sha)&&valid(cached)?
+  sha===cached?"matches cached origin ref":"differs from cached origin ref":"unknown (offline)"};
+}
 function item(kind: string, list: Item[], name: string, source: string, scope?: string): Item {
  const entry: Item={id:anchor(kind,list.length),name,source:safeSource(source),scope,status:[],facts:{},links:[]};list.push(entry);return entry;
 }
@@ -20,7 +33,7 @@ export function collectOverview(o: CollectOptions): Overview {
  const global=json(globalPath,true), project=o.trusted?json(projectPath):{};
  if(!o.trusted)warnings.push("project scope withheld: project is not trusted");
  const effective=object(r.settings), startup={...global,...project,...effective};
- const s:Overview={version:1,generatedAt:o.generatedAt??new Date().toISOString(),header:{cwd:o.cwd,agentDir:o.agentDir,trusted:o.trusted,model:r.model?r.model.provider+"/"+r.model.id:"unknown",defaultModel:string(startup.defaultProvider)&&string(startup.defaultModel)?startup.defaultProvider+"/"+startup.defaultModel:"automatic / unknown",thinking:r.thinking??"unknown",preset:activePresetName({entries:r.presets as never})??"none recorded",theme:string(startup.theme)??"system"},packages:[],extensions:[],commands:[],skills:[],tools:[],presets:[],mcp:[],providers:[],relationships:[],warnings};
+ const s:Overview={version:1,generatedAt:o.generatedAt??new Date().toISOString(),header:{runtime:"Pi "+VERSION+" · Node "+process.version,cwd:o.cwd,agentDir:o.agentDir,trusted:o.trusted,model:r.model?r.model.provider+"/"+r.model.id:"unknown",defaultModel:string(startup.defaultProvider)&&string(startup.defaultModel)?startup.defaultProvider+"/"+startup.defaultModel:"automatic / unknown",thinking:r.thinking??"unknown",preset:activePresetName({entries:r.presets as never})??"none recorded",theme:string(startup.theme)??"system"},packages:[],extensions:[],commands:[],skills:[],tools:[],presets:[],mcp:[],providers:[],relationships:[],warnings};
  function edge(from:Item,to:Item,label:string){if(!s.relationships.some(e=>e.from===from.id&&e.to===to.id&&e.label===label)){s.relationships.push({from:from.id,to:to.id,label});from.links.push(to.id);}}
  const owners=new Map<string,Item>();
  const identities=new Map<string,Item>();
@@ -66,6 +79,7 @@ export function collectOverview(o: CollectOptions): Overview {
    const manifestPath=join(directory,"package.json"),manifest=json(manifestPath);
    if(string(manifest.version))p.facts.Version=manifest.version as string;
    if(string(manifest.name))p.facts["Manifest name"]=manifest.name as string;
+   Object.assign(p.facts,revision(directory));
    const pi=object(manifest.pi);
    let entries=strings(pi.extensions);
    if(!entries.length&&pi.extensions===undefined){
@@ -74,6 +88,9 @@ export function collectOverview(o: CollectOptions): Overview {
    }
    for(const entry of entries){
     const ext=item("extension",s.extensions,entry,manifestPath,scope);
+    const pkg = /^packages\/(pi-[\w-]+)\//.exec(entry)?.[1];
+    ext.facts.Version=(pkg ? string(json(join(directory,"packages",pkg,"package.json")).version) : string(manifest.version)) ?? "unknown";
+    ext.facts.Revision=p.facts.Revision;
     ext.status.push("declared","load unconfirmed");ext.facts["Resolved path"]=resolve(directory,entry);
     if(p.status.includes("overridden"))ext.status.push("overridden declaration");
     if(Array.isArray(declaration.extensions)&&declaration.extensions.length===0)ext.status.push("filtered out");

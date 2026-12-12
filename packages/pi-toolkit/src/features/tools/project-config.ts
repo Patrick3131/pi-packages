@@ -132,3 +132,12 @@ export function writeProjectToolsConfig(path: string, tools: ProjectToolsConfig)
 function isPlainObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+
+/** Overlay sparse project decisions on a branch's actual declarations. */
+export function resolveProjectTools(current: string[], known: string[], tools: ProjectToolsConfig): string[] {
+	const { enable, disable } = projectToolOverrides(tools, known);
+	const next = new Set(current);
+	for (const name of enable) next.add(name);
+	for (const name of disable) next.delete(name);
+	return [...next];
+}

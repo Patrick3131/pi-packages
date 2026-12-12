@@ -22,7 +22,7 @@ Global `/preset` engine. Named job tool sets stay in JSON files, not in this pac
 
 - Keep the package project-agnostic. No Melon Labs names, no provider-specific tool lists.
 - Project preset names replace the whole global object; do not field-merge.
-- `tools` replaces the active set. Unknown names warn and are skipped.
+- `tools` replaces the active set. Unknown names reject the entire selection.
 - Do not add a recipe registry or install tools from a preset.
 
 ## Commands
@@ -31,3 +31,5 @@ Global `/preset` engine. Named job tool sets stay in JSON files, not in this pac
 npm test --workspace=packages/pi-toolkit
 npm run typecheck --workspace=packages/pi-toolkit
 ```
+
+A failed startup restriction blocks tools. Clearing restores the original branch selection including loaded names, then overlays valid sparse preferences where permitted. Allowing a native loader delegates access to permitted indirect tools.

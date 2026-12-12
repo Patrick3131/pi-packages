@@ -13,8 +13,11 @@ import { appendDelegationGuidance } from "./guidance.js";
  */
 export default function delegationExtension(pi: ExtensionAPI): void {
   pi.on("before_agent_start", (event) => {
+    const selected = event.systemPromptOptions.selectedTools ?? [];
+    const indirect = selected.some(n => n === "codemode" || n === "tool_search") &&
+      pi.getAllTools().some(t => t.name === "subagent" && (t.exposure === "deferred" || t.exposure === "codemode"));
     const systemPrompt = appendDelegationGuidance({
-      selectedTools: event.systemPromptOptions.selectedTools,
+      selectedTools: indirect ? [...selected, "subagent"] : selected,
       systemPrompt: event.systemPrompt,
     });
 

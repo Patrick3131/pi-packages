@@ -35,8 +35,12 @@ export default function mcpPolicy(pi: ExtensionAPI) {
 	pi.on("tool_call", async (event, ctx) => {
 		if (!isMcpTool(event.toolName)) return;
 		let policy: McpPolicy;
+		let approvedRead = false;
 		try {
-			policy = parseMcpPolicy(readFileSync(join(ctx.cwd, ".pi", "mcp-policy.json"), "utf8"));
+			const text = readFileSync(join(ctx.cwd, ".pi", "mcp-policy.json"), "utf8");
+			policy = parseMcpPolicy(text);
+			const {readTools} = JSON.parse(text);
+			approvedRead = Array.isArray(readTools) && readTools.includes(event.toolName);
 		} catch {
 			return { block: true, reason: "MCP requires a valid project .pi/mcp-policy.json." };
 		}
@@ -44,7 +48,7 @@ export default function mcpPolicy(pi: ExtensionAPI) {
 		const access = preset && Object.hasOwn(policy, preset) ? policy[preset] : undefined;
 		if (!access) return { block: true, reason: "This preset does not allow MCP." };
 		const resource = !event.toolName.startsWith("mcp__");
-		const readOnly = resource || pi.getAllTools().find(tool => tool.name === event.toolName)?.annotations?.readOnlyHint === true;
+		const readOnly = resource || approvedRead && pi.getAllTools().find(tool => tool.name === event.toolName)?.annotations?.readOnlyHint === true;
 		if (readOnly) return;
 		if (access !== "write") return { block: true, reason: "This preset allows read-only MCP calls." };
 		if (!ctx.hasUI) return { block: true, reason: "MCP writes require interactive confirmation." };

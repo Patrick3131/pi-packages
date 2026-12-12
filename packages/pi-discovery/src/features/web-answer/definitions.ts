@@ -3,8 +3,9 @@ import { Type } from "typebox";
 export const webAnswerToolDefinition = {
   name: "web_answer",
   label: "Web answer",
-  description:
-    "Search the web and return a researched answer with source links. Use for discovery, factual questions, and finding relevant pages or profiles.",
+  description: "Web research for questions. Verify facts, find sources and return a synthesized answer with links. Check which sources support each claim.",
+  namespace: { name: "web", instructions: "Distinguish retrieved links from verified citations." },
+  annotations: { readOnlyHint: true, openWorldHint: true },
   promptSnippet:
     "web_answer(query): synthesize a web research answer with search evidence",
   promptGuidelines: [

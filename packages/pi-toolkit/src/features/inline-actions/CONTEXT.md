@@ -151,3 +151,5 @@ Manual check in a session:
 The tests stub the stacked provider and the pi API, so the editor wiring was
 confirmed once by driving the real `Editor` from `pi-tui` and checking that a
 bare `$` renders the merged list and that Tab inserts `$model:`.
+
+Tool actions respect preset restrictions and hidden exposure. Use the shared preset registry for named changes.

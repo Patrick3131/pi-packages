@@ -19,7 +19,9 @@ export type AdLibraryToolParams = Static<typeof parameters>;
 
 export const adLibraryDefinition = {
   ...adLibrarySearchDefinition,
-  description: "Search the Meta, LinkedIn and Google ad libraries. Use items for a batch of first-page lookups, receipt to read batch results, or platform for an individual search, pagination or a LinkedIn ad detail.",
+  description: "Find competitor ads on Facebook and Instagram via Meta, LinkedIn or Google. Use supported platform filters, batch items or a receipt.",
+  namespace: { name: "ad_library", instructions: "Use returned receipts to check batches before resubmitting." },
+  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   promptGuidelines: [
     "After submitting items, read the returned receipt. If submission is unconfirmed, Pi checks the original submission again on the next turn. Starting a new batch can repeat searches.",
     "Report verified zeros only for the corresponding selector and filters. Label unsubmitted comparisons as not queried, and report sample findings against the number inspected.",

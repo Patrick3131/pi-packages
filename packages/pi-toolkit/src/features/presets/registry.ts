@@ -12,6 +12,8 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 export interface PresetRuntime {
 	/** Preset names from the merged global and project config. */
 	names(): string[];
+	/** Explicit job boundary for picker and inline declarations. */
+	allows?(name: string): boolean;
 	/** Apply a preset. False when the name is unknown or nothing was applied. */
 	apply(name: string, ctx: ExtensionContext): Promise<boolean>;
 }

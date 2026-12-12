@@ -95,8 +95,8 @@ test("applying a preset from the CLI flag records the preset state", async () =>
 
 	await harness.sessionStart({}, harness.ctx);
 
-	assert.deepEqual(presetStateEntries(harness.entries), [
-		{ type: "custom", customType: PRESET_STATE_ENTRY_TYPE, data: { name: "plan" } },
+	assert.deepEqual(presetStateEntries(harness.entries).map(e => (e.data as {name:string}).name), [
+		"plan",
 	]);
 	assert.deepEqual(harness.activeTools, ["read", "grep", "find", "ls"]);
 });
@@ -111,8 +111,8 @@ test("applying a preset from /preset records the preset state", async () => {
 
 	await harness.runPreset("implement", harness.ctx as unknown as ExtensionCommandContext);
 
-	assert.deepEqual(presetStateEntries(harness.entries), [
-		{ type: "custom", customType: PRESET_STATE_ENTRY_TYPE, data: { name: "implement" } },
+	assert.deepEqual(presetStateEntries(harness.entries).map(e => (e.data as {name:string}).name), [
+		"implement",
 	]);
 	assert.deepEqual(harness.activeTools, ["read", "bash", "edit", "write"]);
 });
@@ -123,7 +123,7 @@ test("a session without a preset records no preset state", async () => {
 
 	await harness.sessionStart({}, harness.ctx);
 
-	assert.deepEqual(presetStateEntries(harness.entries), []);
+	assert.deepEqual(presetStateEntries(harness.entries).map(e => (e.data as {name:string}).name), []);
 });
 
 
@@ -139,4 +139,21 @@ test("a preset entry left on an abandoned branch is not restored", async () => {
 	await harness.sessionStart({}, harness.ctx);
 
 	assert.deepEqual(harness.activeTools, []);
+});
+
+test("reject invalid selections before mutation and restore branch tools with sparse overrides", async () => {
+	const cwd = createProject({ bad:{tools:["read","missing"],thinkingLevel:"high"}, empty:{tools:[]}, plan:{tools:["read"]}, other:{tools:["grep"]} });
+	const h = createHarness({cwd});
+	h.activeTools.push("read","write","bash");
+	await h.sessionStart({},h.ctx);
+	const run = (name:string) => h.runPreset(name,h.ctx as ExtensionCommandContext);
+	await run("bad");
+	await run("empty");
+	assert.deepEqual(h.entries,[]);
+	assert.deepEqual(h.activeTools,["read","write","bash"]);
+	await run("plan");
+	await run("other");
+	writeFileSync(join(cwd,".pi/tools.json"),JSON.stringify({write:false,grep:true,stale:true}));
+	await run("(none)");
+	assert.deepEqual(h.activeTools,["read","bash","grep"]);
 });

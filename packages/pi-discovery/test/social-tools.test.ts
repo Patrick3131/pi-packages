@@ -233,7 +233,7 @@ test("scan status uses one GET and validates its structured completion", async (
     assert.equal(init.body, undefined);
     return new Response(JSON.stringify(data));
   });
-  const tool = social(register(), "social_profile_posts");
+  const tool = social(register({ DISCOVERY_SOCIAL_ENABLED: "1" }), "social_profile_posts");
   const pending = await tool.execute("call", { scan_id: id });
   assert.equal(pending.isError, false);
   assert.ok(Check(tool.outputSchema as never, pending.structuredContent as never));
@@ -256,7 +256,7 @@ test("successful structured output keeps every typed field and validates", async
     "fetch",
     async () => new Response(JSON.stringify(profileResponse)),
   );
-  const tool = social(register(), "social_profile");
+  const tool = social(register({ DISCOVERY_SOCIAL_ENABLED: "1" }), "social_profile");
   const result = await tool.execute("call", { username: "lovelaurieb" });
   assert.equal(result.isError, false);
   const details = result.details as {
@@ -282,7 +282,7 @@ test("partial sample output is not an error and keeps every returned record", as
     calls++;
     return new Response(JSON.stringify(payload));
   });
-  const tool = social(register(), "social_profile_posts");
+  const tool = social(register({ DISCOVERY_SOCIAL_ENABLED: "1" }), "social_profile_posts");
   const result = await tool.execute("call", { username: "lovelaurieb" });
   const details = result.details as {
     status: string;
@@ -321,7 +321,7 @@ test("partial sample output is not an error and keeps every returned record", as
 });
 
 test("404 and other failures map to typed statuses with exact server codes", async (t) => {
-  const tool = social(register(), "social_post");
+  const tool = social(register({ DISCOVERY_SOCIAL_ENABLED: "1" }), "social_post");
   t.mock.method(
     globalThis,
     "fetch",
@@ -394,7 +394,7 @@ test("404 and other failures map to typed statuses with exact server codes", asy
 });
 
 test("profile-posts 404 keeps the profile route's exact code", async (t) => {
-  const tool = social(register(), "social_profile_posts");
+  const tool = social(register({ DISCOVERY_SOCIAL_ENABLED: "1" }), "social_profile_posts");
   t.mock.method(
     globalThis,
     "fetch",
@@ -421,7 +421,7 @@ test("single post output preserves media references, author and hidden counts", 
     "fetch",
     async () => new Response(JSON.stringify(postResponse)),
   );
-  const tool = social(register(), "social_post");
+  const tool = social(register({ DISCOVERY_SOCIAL_ENABLED: "1" }), "social_post");
   const result = await tool.execute("call", { shortcode: "DfSl0YxhJiA" });
   assert.deepEqual(
     (result.details as { response: unknown }).response,
@@ -500,7 +500,7 @@ test("collapsed TUI renders one summary line and expanded uses the text content"
     "fetch",
     async () => new Response(JSON.stringify(sampleResponse)),
   );
-  const tool = social(register(), "social_profile_posts");
+  const tool = social(register({ DISCOVERY_SOCIAL_ENABLED: "1" }), "social_profile_posts");
   const result = await tool.execute("call", { username: "lovelaurieb" });
   const collapsed = tool.renderResult(result, { expanded: false }).render(400);
   assert.equal(collapsed.length, 1);

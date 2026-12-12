@@ -15,7 +15,7 @@ Then applies a named preset:
 
 - optional `provider` + `model`
 - optional `thinkingLevel`
-- optional `tools` (replaces the active set; unknown names are skipped)
+- optional `tools` (replaces the active set; unknown names reject the whole preset)
 - optional `instructions` appended to the system prompt
 
 Commands:
@@ -61,3 +61,5 @@ Project files override by name, not by field. If Melon replaces `plan`, it must 
 ## Resume
 
 `/resume` restores the preset name and instructions. It does not re-apply model or tools. Start with `pi --preset implement` when the tool set must be guaranteed.
+
+A failed startup restriction blocks tools. Clearing restores the original branch selection including loaded names, then overlays valid sparse preferences where permitted. Allowing a native loader delegates access to permitted indirect tools.

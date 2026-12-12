@@ -24,3 +24,5 @@ branches. Keep consumer migration in configs/global, not the overview command.
 
 Tests/typecheck: npm run test/typecheck --workspace=packages/pi-toolkit.
 Migrated tests retain coverage; don't recreate copy/structure-only assertions.
+
+Validate the whole preset before mutation. Preserve the branch snapshot across switches, apply sparse project overrides on clear, and keep loader inspection read-only.

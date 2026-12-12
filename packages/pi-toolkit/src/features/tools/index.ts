@@ -15,9 +15,11 @@ import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext, ToolInfo 
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { Box, matchesKey, Text } from "@earendil-works/pi-tui";
 
+import { getPresetRuntime } from "../presets/registry.js";
 import { searchablePicker } from "../../shared/searchable-picker.js";
 import { cliOwnsTools, getToolsArgumentCompletions, matchTools, parseToolsArgs } from "./args.js";
 import {
+	inspectTools,
 	formatToolsDump,
 	formatToolsList,
 	formatUnavailableSaved,
@@ -30,7 +32,7 @@ import {
 	getProjectToolsPath,
 	mergeProjectTools,
 	type ProjectToolsConfig,
-	projectToolOverrides,
+	resolveProjectTools,
 	readProjectToolsConfig,
 	unavailableSavedToolNames,
 	writeProjectToolsConfig,
@@ -130,15 +132,7 @@ export default function toolsExtension(pi: ExtensionAPI) {
 	 * Nothing is written, and a name this session cannot see is simply unknown.
 	 */
 	function applyProjectOverrides(tools: ProjectToolsConfig): boolean {
-		const { enable, disable } = projectToolOverrides(tools, catalogNames());
-		const next = new Set(pi.getActiveTools());
-		for (const name of enable) {
-			next.add(name);
-		}
-		for (const name of disable) {
-			next.delete(name);
-		}
-		const nextNames = Array.from(next);
+		const nextNames = resolveProjectTools(pi.getActiveTools(), allTools.filter(t => !isHiddenTool(t)).map(t => t.name), tools);
 		if (sameToolSet(pi.getActiveTools(), nextNames)) {
 			return false;
 		}
@@ -263,6 +257,10 @@ export default function toolsExtension(pi: ExtensionAPI) {
 				return;
 			}
 
+			if (!enabledTools.has(name) && getPresetRuntime()?.allows?.(name) === false) {
+				ctx.ui.notify("This preset excludes " + name, "warning");
+				return;
+			}
 			if (enabledTools.has(name)) {
 				enabledTools.delete(name);
 			} else {
@@ -352,6 +350,10 @@ export default function toolsExtension(pi: ExtensionAPI) {
 		getArgumentCompletions: (prefix) => getToolsArgumentCompletions(prefix, pi.getAllTools()),
 		handler: async (args, ctx) => {
 			const command = parseToolsArgs(args);
+			if (command.action === "search" || command.action === "explain" || command.action === "stats") {
+				ctx.ui.notify(inspectTools(pi.getAllTools(), new Set(pi.getActiveTools()), command.action, command.query), "info");
+				return;
+			}
 			if (command.action === "print") {
 				printTools(command.query, ctx);
 				return;
@@ -375,9 +377,30 @@ export default function toolsExtension(pi: ExtensionAPI) {
 		},
 	});
 
+	const seen = new Set<string>();
+	pi.on("before_agent_start", (event, ctx) => {
+		refreshCatalog();
+		const late = catalogNames().filter(name => !seen.has(name));
+		for (const name of late) seen.add(name);
+		if (late.length && sessionOwnsProjectPreferences(ctx) && !cliOwnsTools(process.argv.slice(2)) && !presetOwnsTools(ctx)) {
+			const prefs = readPreferences(ctx);
+			if (prefs) applyProjectOverrides(Object.fromEntries(late.filter(n => Object.hasOwn(prefs, n)).map(n => [n, prefs[n]])));
+		}
+		const active = pi.getActiveTools();
+		const search = active.includes("tool_search");
+		if (!search && !active.includes("codemode")) return;
+		const families = new Set(allTools.filter(t => t.exposure === "deferred" && !active.includes(t.name))
+			.map(t => t.namespace?.name).filter(n => n && ["crawl","web","reddit","youtube","social","ad_library","amazon"].includes(n)));
+		if (!families.size) return;
+		const hint = search ? "Use tool_search with exact name and limit 1, or 2–3 for exploration. Broaden on a miss." : "Use codemode api() to inspect and call research tools.";
+		return { systemPrompt: event.systemPrompt + "\n\nOn demand (" + [...families].join(", ") + "). " + hint };
+	});
+
 	pi.on("session_start", async (event, ctx) => {
 		refreshCatalog();
-		const entries = ctx.sessionManager.getEntries();
+		seen.clear();
+		for (const name of catalogNames()) seen.add(name);
+		const entries = ctx.sessionManager.getBranch();
 		// CLI selection, a delegated child session, an owning preset, and a
 		// transcript-declared loadout each own the tool set; only a session that has
 		// not chosen yet takes the project defaults.

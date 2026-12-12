@@ -49,8 +49,7 @@ without review.
 
 ### Host limits
 
-Typechecked against Pi 0.99.1 and fresh-process smoke-tested against Pi 0.99.2
-(remote) and Pi 1.0.4 (local).
+Requires Pi 1.10.0. Use `/tools search <words>`, `/tools explain <name>` or `/tools stats` to inspect access and estimated schema bytes without loading anything. `/overview` shows local runtime versions and cached Git drift.
 Optional introspection methods are guarded.
 Missing source, skills, auth-status, and loadout metadata appears as unknown,
 not an invented empty or disabled state. Complete extension-load status and MCP

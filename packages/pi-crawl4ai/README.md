@@ -424,3 +424,5 @@ independent of capped presentation text. Follow `manifestOffset` continuation
 instead of parsing `mode=full` text as JSON. Legacy manifests can lack evidence
 identities; missing identities are never invented. Page bodies continue through
 the existing immutable progressive reader.
+
+Keep crawl and crawl_read discoverable together. Only saved results advertise a manifest follow-up. Gate crawl_interact on the capability and interactive consent, including nested calls.

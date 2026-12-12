@@ -112,4 +112,6 @@ pi install git:github.com/Patrick3131/pi-packages
 Do **not** also keep `~/.pi/agent/extensions/tools.ts`.
 
 Explicit CLI --tools/--exclude-tools/--no-tools selection owns startup ahead of
-project defaults. Discovery uses native defaultActive; no lifecycle filter.
+project defaults. Research denials apply even to restored tools.
+
+Use `/tools search <words>`, `/tools explain <name>` and `/tools stats` for read-only inspection. Loaded tools appear separately from on-demand tools. Byte counts estimate UTF-8 declaration size.

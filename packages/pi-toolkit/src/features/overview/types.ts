@@ -14,7 +14,7 @@ export interface Item {
 }
 export interface Overview {
  version: 1; generatedAt: string;
- header: {cwd: string; agentDir: string; trusted: boolean; model: string; defaultModel: string; thinking: string; preset: string; theme: string};
+ header: {runtime?:string; cwd: string; agentDir: string; trusted: boolean; model: string; defaultModel: string; thinking: string; preset: string; theme: string};
  packages: Item[]; extensions: Item[]; commands: Item[]; skills: Item[]; tools: Item[]; presets: Item[]; mcp: Item[]; providers: Item[];
  relationships: {from: string; to: string; label: string}[]; warnings: string[];
 }

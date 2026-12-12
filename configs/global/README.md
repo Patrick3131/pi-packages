@@ -55,8 +55,8 @@ preset. A project opts in with `.pi/mcp-policy.json`:
 { "presets": { "implement": "write", "ops": "write", "agency-research": "read" } }
 ```
 
-Missing/malformed policy and unlisted presets block MCP. Unknown tool annotations
-are treated as writes. Writes require interactive approval; headless sessions
+Missing/malformed policy and unlisted presets block MCP. Only exact tool names in a top-level `readTools` array with a positive
+`readOnlyHint` count as reads. Other tools are treated as writes. Writes require interactive approval; headless sessions
 fail closed. MCP resource calls are read-only. Native OAuth credentials remain
 in `mcp-auth.json` and are never part of the snapshot.
 
@@ -187,9 +187,7 @@ intentional project-specific variants rather than replacing them by name alone.
 The researcher uses the host’s enabled discovery and crawl extensions; its `tools`
 list is an allowlist, not a provider installer. It prefers `web_answer` for web
 research, falls back to `web_search_searxng` for raw URL enumeration or
-engine/date-scoped queries, verifies pages with `crawl`/`crawl_read`, and uses the
-capability-gated `crawl_interact` for JavaScript-rendered or interaction-gated
-pages. Repo inspection uses `ffgrep`/`fffind`/`ls`/`read`; it has no `edit` tool,
+engine/date-scoped queries, verifies pages with `crawl`/`crawl_read`, and leaves browser interaction to an interactive operator. Repo inspection uses `ffgrep`/`fffind`/`ls`/`read`; it has no `edit` tool,
 so it cannot modify the user's repository.
 It also names the package’s bounded `crawl4ai.scrape`, `crawl4ai.crawl`, and
 `crawl4ai.extract` specialists so it can recommend one to its caller, but it has
@@ -238,7 +236,7 @@ The machine's default provider is now `opencode-go`. No active package or tool c
 
 ## Restore
 
-Requires Pi 0.99.0 or newer (`pi update` upgrades Pi itself).
+Requires Pi 1.10.0 or newer (`pi update` upgrades Pi itself).
 
 ```bash
 ./configs/global/restore.sh
@@ -254,8 +252,7 @@ package normalization removes only the exact obsolete
 Other skill filters and settings survive; a consumed old filter list loses its
 `skills` key (omitting it enables package skills), while a pre-existing `skills: []`
 continues to mean deliberately disabled. New or string-form Git entries no longer
-receive the old filter. Existing retired-package/keepalive normalization remains
-unchanged. Repeat restore is stable for settings.
+receive the old filter. Migration removes the obsolete keepalive exclusion. Repeat restore is stable for settings.
 
 For an authorized persisted-settings cutover without snapshot replacement:
 
@@ -296,3 +293,10 @@ Discovery package updates use the same narrow pi-sync path. It rewrites old
 packages/pi-searxng selectors/extension references to packages/pi-discovery,
 without changing unrelated settings. Reload both local/global and melon-remote
 Pi sessions and verify both tools after sync; publication is a separate gate.
+
+Run `python3 configs/global/migrate-toolkit.py --help` for the preview and
+backup options. Keep `+agent_browser` machine-specific. The plan preset has
+no native loader. Implement allows both and `subagent`. Prefer `ffgrep` and
+`fffind` where installed, with `grep` and `find` as portable defaults. Check each
+MCP server's read permissions explicitly. Sync retains local crawl and DeepSeek
+credentials. Review `scripts/pi-sync --check` before applying shared config.

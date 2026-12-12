@@ -211,3 +211,10 @@ export function resolveRedditConfig(env: NodeJS.ProcessEnv = process.env): {
     DISCOVERY_WEB_ANSWER_TIMEOUT_MS: "310000",
   });
 }
+
+export function researchDisabled(name: string): boolean {
+  const family = name.startsWith("web_search") ? "WEB_SEARCH" :
+    name === "web_answer" || name === "ad_library" ? name.toUpperCase() : name.split("_")[0].toUpperCase();
+  const flag = environment()[`DISCOVERY_${family}_ENABLED`]?.trim().toLowerCase();
+  return !!flag && !["1", "true", "yes", "on"].includes(flag);
+}

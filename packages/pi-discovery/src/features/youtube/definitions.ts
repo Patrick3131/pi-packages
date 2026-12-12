@@ -230,8 +230,9 @@ const videoUrlField = Type.String({
 export const youtubeSearchDefinition = {
   name: "youtube_search",
   label: "YouTube search",
-  description:
-    "Search public YouTube videos through the discovery service. Returns one provider page of up to 20 typed videos (id, URL, title, channel, duration, views, live flag and caption badge). There is no continuation in this tool: change the query instead of expecting a next page. has_captions is advisory, not a transcript guarantee. One server call; no client retry.",
+  description: "Find YouTube videos by topic or keyword. One page of up to 20 results.",
+  namespace: { name: "youtube", instructions: "One provider page per request. Follow only returned continuation values." },
+  annotations: { readOnlyHint: true, openWorldHint: true },
   promptSnippet:
     "youtube_search(query, max_results): one page of public videos",
   promptGuidelines: [
@@ -268,8 +269,9 @@ export const youtubeSearchDefinition = {
 export const youtubeTranscriptDefinition = {
   name: "youtube_transcript",
   label: "YouTube transcript",
-  description:
-    "Fetch the public transcript of one YouTube video. Supply exactly one video_id or YouTube URL. Without a language the service serves the video's original audio track, then English, then the first manual track. Returns joined text by default or timed segments. The first line is FULL or PARTIAL and gives the served and total characters. A timestamp group stays whole even when it exceeds the requested window. Resume with the returned start_ms. A 404 means no captions or an unavailable/live video. One server call.",
+  description: "YouTube transcript, subtitles and closed captions for one video. Get spoken text or timestamped segments. Continue with returned start_ms.",
+  namespace: { name: "youtube", instructions: "One provider page per request. Follow only returned continuation values." },
+  annotations: { readOnlyHint: true, openWorldHint: true },
   promptSnippet:
     "youtube_transcript(video_id|url, language, format, max_chars): one public transcript",
   promptGuidelines: [
@@ -309,8 +311,9 @@ export const youtubeTranscriptDefinition = {
 export const youtubeChannelDefinition = {
   name: "youtube_channel",
   label: "YouTube channel",
-  description:
-    "Read one public YouTube channel page: channel id, title, handle, subscriber/video counts, optional about text and up to 30 recent videos with ids, titles and durations. Pass channel_id, handle or a strict channel URL initially, then channel_id plus next_cursor for the next page. This tool never fetches transcripts: call youtube_transcript once for each chosen video_id. There is intentionally no max_videos; a provider page is 30 videos. One server call per page; no client retry.",
+  description: "Look up YouTube creators by handle or channel ID. Get subscribers and recent uploads.",
+  namespace: { name: "youtube", instructions: "One provider page per request. Follow only returned continuation values." },
+  annotations: { readOnlyHint: true, openWorldHint: true },
   promptSnippet:
     "youtube_channel(channel_id|handle|url): metadata and one 30-video page, no transcripts",
   promptGuidelines: [
@@ -366,8 +369,9 @@ export const youtubeChannelDefinition = {
 export const youtubeVideoDefinition = {
   name: "youtube_video",
   label: "YouTube video metadata",
-  description:
-    "Read one public YouTube video's metadata: exact ISO 8601 published_at, description, duration, view/like/comment counts, live status, tags and category. Supply exactly one video_id or YouTube URL. The text shows a bounded description preview; structured output keeps the full description. This tool never fetches comments or a transcript, and there is no batch mode. A 404 youtube_video_not_found is a stable outcome; 503 youtube_metadata_unavailable means the server has no Data API key or its quota/auth failed. One server call; no client retry.",
+  description: "YouTube video metadata, release time, views, likes, description and live status for one video.",
+  namespace: { name: "youtube", instructions: "One provider page per request. Follow only returned continuation values." },
+  annotations: { readOnlyHint: true, openWorldHint: true },
   promptSnippet:
     "youtube_video(video_id|url): one video's exact date, description and counts",
   promptGuidelines: [

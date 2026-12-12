@@ -62,3 +62,5 @@ npm run typecheck --workspace=packages/pi-delegation
   command surface changes.
 - The policy text is operator-facing behaviour, not prose: change it only with an
   explicit reason, and update the tests that assert the parent-owned limits.
+
+Recognize indirect subagent access only when a native loader is active and the capability is visible. Delegation guidance never grants permission.

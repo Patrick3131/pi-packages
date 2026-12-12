@@ -141,7 +141,7 @@ test("New Releases success mirrors details into structuredContent", async (t) =>
     "fetch",
     async () => new Response(JSON.stringify(newReleasesResponse)),
   );
-  const tool = amazon(register(), "amazon_new_releases");
+  const tool = amazon(register({ DISCOVERY_AMAZON_ENABLED: "1" }), "amazon_new_releases");
   const result = await tool.execute("call", { node: "baby-products" });
   assert.equal(result.isError, false);
   const details = result.details as {
@@ -166,7 +166,7 @@ test("search success keeps usage and the discovery-only caveat", async (t) => {
     "fetch",
     async () => new Response(JSON.stringify(searchResponse)),
   );
-  const tool = amazon(register(), "amazon_search");
+  const tool = amazon(register({ DISCOVERY_AMAZON_ENABLED: "1" }), "amazon_search");
   const result = await tool.execute("call", { keyword: "baby stroller" });
   assert.equal(result.isError, false);
   const details = result.details as {
@@ -187,7 +187,7 @@ test("search passes relevance sort into the visible text", async (t) => {
     "fetch",
     async () => new Response(JSON.stringify(searchResponse)),
   );
-  const tool = amazon(register(), "amazon_search");
+  const tool = amazon(register({ DISCOVERY_AMAZON_ENABLED: "1" }), "amazon_search");
   const result = await tool.execute("call", {
     keyword: "baby stroller",
     sort: "relevance",
@@ -205,7 +205,7 @@ test("cached listings report zero usage and stay schema-valid", async (t) => {
     "fetch",
     async () => new Response(JSON.stringify(cachedNewReleasesResponse)),
   );
-  const tool = amazon(register(), "amazon_new_releases");
+  const tool = amazon(register({ DISCOVERY_AMAZON_ENABLED: "1" }), "amazon_new_releases");
   const result = await tool.execute("call", { page: 1 });
   assert.equal(result.isError, false);
   assert.match(text(result), /served from cache/);
@@ -228,7 +228,7 @@ test("product success keeps every detail field and warning", async (t) => {
     "fetch",
     async () => new Response(JSON.stringify(payload)),
   );
-  const tool = amazon(register(), "amazon_product");
+  const tool = amazon(register({ DISCOVERY_AMAZON_ENABLED: "1" }), "amazon_product");
   const result = await tool.execute("call", { asin: "b0hqzcTBPW" });
   assert.equal(result.isError, false);
   const details = result.details as {
@@ -265,7 +265,7 @@ test("New Releases not_found is a normal outcome with product-neutral copy", asy
         { status: 404 },
       ),
   );
-  const tool = amazon(register(), "amazon_new_releases");
+  const tool = amazon(register({ DISCOVERY_AMAZON_ENABLED: "1" }), "amazon_new_releases");
   const result = await tool.execute("call", { page: 2 });
   assert.equal(result.isError, false);
   const details = result.details as {
@@ -300,7 +300,7 @@ test("product not_found uses ASIN-specific guidance", async (t) => {
         { status: 404 },
       ),
   );
-  const tool = amazon(register(), "amazon_product");
+  const tool = amazon(register({ DISCOVERY_AMAZON_ENABLED: "1" }), "amazon_product");
   const result = await tool.execute("call", { asin: "B0HQZCTBPW" });
   assert.equal(result.isError, false);
   assert.equal((result.details as { status: string }).status, "not_found");
@@ -345,7 +345,7 @@ test("disabled, blocked, queue, timeout and malformed failures are error envelop
           },
         ),
     );
-    const tool = amazon(register(), "amazon_search");
+    const tool = amazon(register({ DISCOVERY_AMAZON_ENABLED: "1" }), "amazon_search");
     const result = await tool.execute("call", { keyword: "x" });
     assert.equal(result.isError, true, serverCode);
     const details = result.details as {
@@ -387,7 +387,7 @@ test("malformed success bodies become isError envelopes", async (t) => {
     async () =>
       new Response(JSON.stringify({ ...productResponse, usage: null })),
   );
-  const tool = amazon(register(), "amazon_product");
+  const tool = amazon(register({ DISCOVERY_AMAZON_ENABLED: "1" }), "amazon_product");
   const result = await tool.execute("call", { asin: "B0HQZCTBPW" });
   assert.equal(result.isError, true);
   const details = result.details as {
@@ -408,7 +408,7 @@ test("invalid parameters are rejected before dispatch", async (t) => {
     "fetch",
     async () => new Response("{}"),
   );
-  const search = amazon(register(), "amazon_search");
+  const search = amazon(register({ DISCOVERY_AMAZON_ENABLED: "1" }), "amazon_search");
   const bareSlug = await search.execute("call", {
     keyword: "x",
     node: "baby-products",
@@ -420,11 +420,11 @@ test("invalid parameters are rejected before dispatch", async (t) => {
   );
   assert.match(text(bareSlug), /rejected before dispatch/);
 
-  const releases = amazon(register(), "amazon_new_releases");
+  const releases = amazon(register({ DISCOVERY_AMAZON_ENABLED: "1" }), "amazon_new_releases");
   const badPage = await releases.execute("call", { page: 9 });
   assert.equal(badPage.isError, true);
 
-  const product = amazon(register(), "amazon_product");
+  const product = amazon(register({ DISCOVERY_AMAZON_ENABLED: "1" }), "amazon_product");
   const badAsin = await product.execute("call", { asin: "short" });
   assert.equal(badAsin.isError, true);
   assert.equal(fetchMock.mock.callCount(), 0);
@@ -433,7 +433,7 @@ test("invalid parameters are rejected before dispatch", async (t) => {
 test("caller cancellation remains AbortError and never becomes a tool error", async () => {
   const controller = new AbortController();
   controller.abort();
-  const tool = amazon(register(), "amazon_search");
+  const tool = amazon(register({ DISCOVERY_AMAZON_ENABLED: "1" }), "amazon_search");
   await assert.rejects(
     tool.execute("call", { keyword: "x" }, controller.signal),
     { name: "AbortError" },
@@ -446,7 +446,7 @@ test("collapsed TUI renders one summary line and expanded uses the text", async 
     "fetch",
     async () => new Response(JSON.stringify(newReleasesResponse)),
   );
-  const tool = amazon(register(), "amazon_new_releases");
+  const tool = amazon(register({ DISCOVERY_AMAZON_ENABLED: "1" }), "amazon_new_releases");
   const result = await tool.execute("call", { node: "baby-products" });
   const collapsed = tool.renderResult(result, { expanded: false }).render(400);
   assert.equal(collapsed.length, 1);

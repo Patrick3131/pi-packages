@@ -38,8 +38,7 @@ no appending of new names as `false`, no pruning of names this catalog lacks.
   declares a loadout (resume, fork, reload), and not in a delegated child
   session (`sessionManager.getHeader()?.parentSession`), which receives its tools
   from its parent.
-- Late registrations (MCP servers connecting after `session_start`) follow Pi's
-  native behavior; nothing re-reads or re-applies the file per turn.
+- New names receive applicable sparse defaults before the next agent run.
 
 ## Writing
 
@@ -72,4 +71,6 @@ declared-switch rows, and the filter is session-local. `?` expands details and
 `Ctrl+S` saves; printable letters remain search input.
 
 Explicit CLI --tools/--exclude-tools/--no-tools selection owns startup ahead of
-project defaults. Discovery uses native defaultActive; no lifecycle filter.
+project defaults. Research denials apply even to restored tools.
+
+Use `/tools search <words>`, `/tools explain <name>` and `/tools stats` for read-only inspection. Loaded tools appear separately from on-demand tools. Byte counts estimate UTF-8 declaration size.

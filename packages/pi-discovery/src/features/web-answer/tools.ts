@@ -1,3 +1,4 @@
+import { Type } from "typebox";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { isWebAnswerEnabledByEnv } from "../../config.js";
@@ -13,6 +14,21 @@ export function registerWebAnswer(pi: ExtensionAPI): void {
   pi.registerTool({
     ...webAnswerToolDefinition,
     defaultActive: isWebAnswerEnabledByEnv(),
+    outputSchema: Type.Union([
+      Type.Object({
+        text: Type.String(),
+        query: Type.String(),
+        gaps: Type.Array(Type.String()),
+        sources: Type.Array(
+          Type.Object({
+            url: Type.String(),
+            title: Type.Optional(Type.String()),
+          }),
+        ),
+        searches: Type.Array(Type.Object({ action: Type.String() })),
+      }),
+      Type.Object({ error: Type.Object({ code: Type.String() }) }),
+    ]),
     executionMode: "sequential",
     async execute(
       _id,
@@ -27,9 +43,18 @@ export function registerWebAnswer(pi: ExtensionAPI): void {
           await askWeb(params, { signal }),
           Date.now() - started,
         );
+        const text =
+          result.text.length > 24000
+            ? result.text.slice(0, 23960) + "\n[Preview shortened]"
+            : result.text;
         return {
-          content: [{ type: "text", text: result.text }],
+          content: [{ type: "text", text }],
           details: result.details,
+          structuredContent: {
+            ...result.details,
+            text,
+            truncated: text !== result.text,
+          },
         };
       } catch (error) {
         if (!(error instanceof WebAnswerClientError)) throw error;
@@ -37,18 +62,22 @@ export function registerWebAnswer(pi: ExtensionAPI): void {
           error.retryAfterMs === undefined
             ? ""
             : ` Retry after ${Math.ceil(error.retryAfterMs / 1000)} s.`;
+        const details = {
+          error: {
+            code: error.code,
+            ...(error.status !== undefined && { status: error.status }),
+            ...(error.serverCode && { serverCode: error.serverCode }),
+            ...(error.requestId && { requestId: error.requestId }),
+            ...(error.retryAfterMs !== undefined && {
+              retryAfterMs: error.retryAfterMs,
+            }),
+          },
+        };
         return {
           isError: true,
+          structuredContent: details,
           content: [{ type: "text", text: error.message + wait }],
-          details: {
-            error: {
-              code: error.code,
-              status: error.status,
-              serverCode: error.serverCode,
-              requestId: error.requestId,
-              retryAfterMs: error.retryAfterMs,
-            },
-          },
+          details,
         };
       }
     },

@@ -4,8 +4,9 @@ import { DEFAULT_MAX_RESULTS, MAX_RESULTS_LIMIT, TOOL_NAME } from "./types.js";
 export const searxngToolDefinition = {
   name: TOOL_NAME,
   label: "SearXNG search",
-  description:
-    "Search the web with SearXNG. Attribute results to the reported source engines. Result positions refer to SearXNG’s returned order.",
+  description: "Raw web search with SearXNG. Return raw links and search engine results in provider order. Attribute results to reported engines.",
+  namespace: { name: "web", instructions: "Distinguish retrieved links from verified citations." },
+  annotations: { readOnlyHint: true, openWorldHint: true },
   promptSnippet: "web_search_searxng(query): search the web with SearXNG",
   promptGuidelines: ["Use only when the user requests a live web search."],
   parameters: Type.Object({

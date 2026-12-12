@@ -1,6 +1,6 @@
 {
   "name": "pi-toolkit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Everyday Pi utilities: tools, presets, skill mentions, inline $ actions, and My Pi setup overview",
   "type": "module",
   "scripts": {
@@ -21,9 +21,9 @@
     "./src/features/overview/index.ts"
   ]},
   "peerDependencies": {
-    "@earendil-works/pi-ai": "*",
-    "@earendil-works/pi-coding-agent": ">=0.99.1",
-    "@earendil-works/pi-tui": "*"
+    "@earendil-works/pi-ai": "^1.10.0",
+    "@earendil-works/pi-coding-agent": "^1.10.0",
+    "@earendil-works/pi-tui": "^1.10.0"
   },
-  "devDependencies": {"@types/node": "^24.5.2", "tsx": "^4.21.0", "typescript": "^5.9.2"}
+  "devDependencies": {"@types/node": "^24.19.5", "tsx": "^4.23.15", "typescript": "^5.9.2"}
 }

@@ -91,3 +91,5 @@ heading is already present, and one-blank-line separation. The handler itself is
 typechecked against Pi's own `ExtensionHandler<BeforeAgentStartEvent,
 BeforeAgentStartEventResult>`, which is the strongest available check over the
 hook contract short of running Pi.
+
+Recognize indirect subagent access only when a native loader is active and the capability is visible. Delegation guidance never grants permission.

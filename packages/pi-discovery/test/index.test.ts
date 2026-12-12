@@ -91,7 +91,7 @@ test("F: native Pi defaults and toolkit project overrides preserve explicit load
         const active = session.getActiveToolNames().includes("web_answer");
         assert.equal(
           active,
-          ["project", "explicit", "preset"].includes(variant),
+          variant === "project",
           variant,
         );
         session.setActiveToolsByName(["read"]);
@@ -122,10 +122,14 @@ test("B adapter: typed failure isError and caller cancellation is rethrown", asy
     ) => Promise<{ isError?: boolean; content: unknown; details: unknown }>;
   };
   const registered: Call[] = [];
+  const flag = process.env.DISCOVERY_WEB_ANSWER_ENABLED;
+  process.env.DISCOVERY_WEB_ANSWER_ENABLED = "1";
   discovery({
     on() {},
     registerTool: (tool: Call) => registered.push(tool),
   } as unknown as import("@earendil-works/pi-coding-agent").ExtensionAPI);
+  if (flag === undefined) delete process.env.DISCOVERY_WEB_ANSWER_ENABLED;
+  else process.env.DISCOVERY_WEB_ANSWER_ENABLED = flag;
   const answer = registered.find((t) => t.name === "web_answer")!;
   const original = globalThis.fetch;
   try {

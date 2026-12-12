@@ -3,8 +3,8 @@
 Direct SearXNG search (`web_search_searxng`), server-owned Luna research
 (`web_answer`), Meta, LinkedIn and Google Ad Libraries, Instagram/TikTok public metadata, YouTube
 search/channels/transcripts, and Amazon New Releases/search/product detail.
-Search, answer, Ad Library, social and Amazon tools default off; the YouTube
-tools default on. All tools use Pi's native defaultActive policy.
+Search, answer, Ad Library, social and Amazon tools default off; Reddit and YouTube
+default to on-demand access with native search or codemode.
 Enable the default-off tools with project `.pi/tools.json`, explicit host
 selection or env defaults:
 
@@ -16,8 +16,7 @@ selection or env defaults:
 DISCOVERY_WEB_SEARCH_ENABLED=1 DISCOVERY_WEB_ANSWER_ENABLED=1 pi
 ```
 
-Project false overrides an env default; explicit CLI, presets, child and saved
-loadouts own their selection. Later /tools changes remain authoritative.
+Explicit environment or project false blocks direct and nested calls, including saved selections. Unset an off flag before opting in. Use `/tools explain reddit` for diagnosis.
 
 | Configuration                   | Default               |
 | ------------------------------- | --------------------- |

@@ -4,6 +4,7 @@ import { firstLine, type ToolLike } from "./format.js";
 
 export type ToolsCommand =
 	| { action: "picker" }
+	| { action: "search" | "explain" | "stats"; query: string }
 	| { action: "print"; query: string }
 	| { action: "list"; query: string }
 	| { action: "save" }
@@ -20,6 +21,10 @@ export function parseToolsArgs(args: string): ToolsCommand {
 	}
 
 	const [first, ...rest] = trimmed.split(/\s+/);
+	const action = first.toLowerCase();
+	if (action === "search" || action === "explain" || action === "stats") {
+		return {action, query: rest.join(" ")};
+	}
 	if (first?.toLowerCase() === PRINT_COMMAND) {
 		return { action: "print", query: rest.join(" ").trim() };
 	}
@@ -81,6 +86,9 @@ export function getToolsArgumentCompletions(
 
 	if (tokens.length === 0 || (tokens.length === 1 && !hasTrailingSpace)) {
 		const commands = [
+			{value:"search", label:"search", description:"Inspect names, namespaces and descriptions without activation"},
+			{value:"explain", label:"explain", description:"Explain current reachability"},
+			{value:"stats", label:"stats", description:"Estimate declaration bytes"},
 			{
 				value: PRINT_COMMAND,
 				label: PRINT_COMMAND,
@@ -101,7 +109,7 @@ export function getToolsArgumentCompletions(
 	}
 
 	const verb = first.toLowerCase();
-	if (verb !== PRINT_COMMAND && verb !== LIST_COMMAND) {
+	if (verb !== PRINT_COMMAND && verb !== LIST_COMMAND && verb !== "explain" && verb !== "search") {
 		return null;
 	}
 
@@ -120,5 +128,5 @@ export function getToolsArgumentCompletions(
 
 /** CLI tool selection owns the initial loadout, ahead of project defaults. */
 export function cliOwnsTools(argv: readonly string[]): boolean {
-	return argv.some(arg => arg === "--tools" || arg.startsWith("--tools=") || arg === "--exclude-tools" || arg.startsWith("--exclude-tools=") || arg === "--no-tools" || arg.startsWith("--no-tools="));
+	return argv.some(arg => arg === "-t" || arg === "--tools" || arg.startsWith("--tools=") || arg === "--exclude-tools" || arg.startsWith("--exclude-tools=") || arg === "--no-tools" || arg.startsWith("--no-tools="));
 }

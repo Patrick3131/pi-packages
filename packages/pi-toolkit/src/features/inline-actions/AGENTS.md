@@ -75,3 +75,5 @@ npm run typecheck --workspace=packages/pi-toolkit
   or the applied actions change.
 - A new action needs: an entry in `ACTIONS`, an argument list in
   `actionArgSuggestionItems`, an apply branch in `index.ts`, and a test for both.
+
+Tool actions respect preset restrictions and hidden exposure. Use the shared preset registry for named changes.

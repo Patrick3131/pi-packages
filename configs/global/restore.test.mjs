@@ -35,7 +35,7 @@ test('restore removes obsolete layers without overwriting credentials or re-inst
   assert.ok(!sources.includes('npm:pi-mcp-adapter'));
   assert.ok(!sources.includes('git:github.com/StanleyOneG/pi-compact'));
   const sharedPackage = settings.packages.find(p => p.source?.endsWith('/pi-packages'));
-  assert.ok(sharedPackage.extensions.includes('!packages/pi-keepalive/**'));
+  assert.equal(sharedPackage.extensions, undefined);
   assert.equal(sharedPackage.skills, undefined);
   assert.equal(readFileSync(join(f.agent, 'mcp-auth.json'), 'utf8'), 'private-existing-auth');
   assert.equal(readFileSync(join(f.agent, 'extensions/crawl4ai.json'), 'utf8'), privateCrawl);
@@ -74,7 +74,7 @@ test('restore removes only the obsolete shared-work filter and is stable on repe
     assert.deepEqual(settings.customSetting, original.customSetting);
     assert.deepEqual(settings.packages.find(p => p.source === source), {
       source, ...(expectedSkills === undefined ? {} : { skills: expectedSkills }),
-      extensions: original.packages[0].extensions, prompts: [], customOption: true,
+      extensions: ["!private-extension/**"], prompts: [], customOption: true,
     });
     assert.deepEqual(settings.packages.find(p => p.source === personal.source), personal);
     assert.equal(settings.packages.filter(p => (typeof p === 'string' ? p : p.source) === source).length, 1);
@@ -93,7 +93,7 @@ test('fresh restore enables canonical skills once and remains stable', t => {
   const shared = packages.filter(p => p.source === 'git:github.com/Patrick3131/pi-packages');
   assert.equal(shared.length, 1);
   assert.equal(shared[0].skills, undefined);
-  assert.deepEqual(shared[0].extensions, ['!packages/pi-keepalive/**']);
+  assert.equal(shared[0].extensions, undefined);
   const researcher = readFileSync(new URL('./agents/web-researcher.md', import.meta.url), 'utf8');
   assert.equal(readFileSync(join(f.agent, 'agents/web-researcher.md'), 'utf8'), researcher);
   assert.equal(f.run().status, 0);

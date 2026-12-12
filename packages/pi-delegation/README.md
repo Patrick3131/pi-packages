@@ -53,3 +53,5 @@ Keep both the authorization gate and the "keep with the parent" limits. Capabili
 npm test --workspace=packages/pi-delegation
 npm run typecheck --workspace=packages/pi-delegation
 ```
+
+Recognize indirect subagent access only when a native loader is active and the capability is visible. Delegation guidance never grants permission.

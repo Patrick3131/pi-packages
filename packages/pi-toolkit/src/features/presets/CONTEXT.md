@@ -42,3 +42,5 @@ lookup returns undefined. That keeps the feature entry points independently
 filterable without duplicating config loading or `preset-state` bookkeeping.
 
 This is session workflow control, not capability installation.
+
+A failed startup restriction blocks tools. Clearing restores the original branch selection including loaded names, then overlays valid sparse preferences where permitted. Allowing a native loader delegates access to permitted indirect tools.

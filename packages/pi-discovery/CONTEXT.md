@@ -22,8 +22,7 @@ Live instance: Dokploy `Tools` / `discovery-services`, JSON on
 
 `pi-packages/melon-data` exports the shared web_search_searxng tool descriptor and execution client so other harnesses reuse the coding-agent tool name, description and parameter schema.
 
-Environment reads belong in src/config.ts. Default-off uses native ToolDefinition.defaultActive;
-project/preset/loadout ownership stays with Pi/toolkit. Answer validates wire data,
+Environment reads belong in src/config.ts. The registration policy gates opt-ins and checks project denials again at execution. Answer validates wire data,
 keeps search evidence distinct from citations and never retries. Auth is server-owned.
 
 Web answers default to a 180-second total server budget (up to 300 seconds)
@@ -167,3 +166,5 @@ unknown. Harness-neutral exports live in `src/features/amazon/client.ts` and
 `src/features/amazon/format.ts`; the root Melon Data entry re-exports the clients,
 formatters, error, types and tool definitions. Live acceptance opts in with
 `DISCOVERY_LIVE=1`.
+
+Use native namespaces and deferred exposure for permitted families. Test explicit opt-outs through search and codemode. Keep SDK evidence independent of Pi.

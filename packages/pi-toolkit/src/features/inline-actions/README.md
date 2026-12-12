@@ -59,3 +59,5 @@ argument list opens as soon as `$tools:` is typed.
 - `$skill-name` skill mentions are a separate, independent feature.
 - `/preset`, `/tools`, and `/model` still work as commands; this feature exists
   because a command needs the editor to itself.
+
+Tool actions respect preset restrictions and hidden exposure. Use the shared preset registry for named changes.

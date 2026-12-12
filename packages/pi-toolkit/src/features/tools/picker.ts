@@ -58,7 +58,7 @@ export function buildToolPickerRows(
 		rows.push({
 			value: tool.name,
 			label: tool.name,
-			badge: tool.exposure ?? "indirect",
+			badge: options.enabledTools.has(tool.name) ? "loaded" : tool.exposure ?? "indirect",
 			description: formatPickerToolDescription(tool, options),
 			selectable: false,
 		});
