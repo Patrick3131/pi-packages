@@ -77,11 +77,11 @@ pre-filter source, including valid empty selections. Optional Trafilatura uses
 configured local Python (`CRAWL4AI_TRAFILATURA_PYTHON`, trafilatura>=2,<3) on
 remote-rendered HTML and preserves raw HTML; native structure may be lost.
 
-If an acquisition is blocked or bot-challenged, one retry of the same public
-URL goes through DeepSeek Fetch for that single page's Markdown; the output
+If an acquisition is blocked or bot-challenged, requesting `fallback=true`
+allows a retry of the same public URL through DeepSeek Fetch for that single page's Markdown; the output
 and manifest identify DeepSeek, and the page must be public.
 
-`/tools`, presets and explicit CLI/child allowlists own activation. `/crawl-status` checks health on demand,
+General sessions can discover crawl on demand. Specialists pin `crawl,crawl_read`. `/crawl-status` checks health on demand,
 not at startup. HTTP abort may not stop remote browser work. Stock Crawl4AI 0.9.4 rejects untrusted deep strategies. The operator-managed
 `discovery-services` deployment supports a narrow bounded subset server-side
 without relaxing SSRF/DNS pinning or operator-managed egress. Deep traversal is
@@ -279,7 +279,7 @@ Melon Data exposes the same discovery and crawling functions, types, tool descri
 | Node application using the toolkit from GitHub Packages | Toolkit 0.5.0 | `@patrick3131/pi-packages/melon-data` |
 | Node application using the Git dependency installed under the name `pi-packages` | Toolkit v0.5.0 | `pi-packages/melon-data` |
 
-After the SDK release, install it with `npm install @melonlabs/melon-data`. A public npm install and a plain Node import require no registry login or live service credentials. To run operations such as `adsForAdvertiser` or `executeCrawl`, supply access to the relevant Discovery or Crawl4AI service. Inject the caller's configuration, cancellation signal and private working directory as appropriate. Browser acquisition and interaction require a compatible service with those capabilities enabled. [SDK usage](packages/melon-data/README.md) · [Crawl4AI configuration](packages/pi-crawl4ai/README.md#configure-the-service-and-register-tools)
+Install with `npm install @melonlabs/melon-data`. Use 0.2.2 or newer for standalone HTML parsing. A public npm install and a plain Node import require no registry login or live service credentials. To run operations such as `adsForAdvertiser` or `executeCrawl`, supply access to the relevant Discovery or Crawl4AI service. Inject the caller's configuration, cancellation signal and private working directory as appropriate. Browser acquisition and interaction require a compatible service with those capabilities enabled. [SDK usage](packages/melon-data/README.md) · [Crawl4AI configuration](packages/pi-crawl4ai/README.md#configure-the-service-and-register-tools)
 
 ### Migrate from the research entry
 
@@ -294,7 +294,7 @@ The toolkit and standalone SDK have independent versions and release tags. Check
 | `v<toolkit-version>` | `@patrick3131/pi-packages` on GitHub Packages | Configure the `@patrick3131` scope for `https://npm.pkg.github.com` and provide an install-time registry credential. |
 | `melon-data-v<sdk-version>` | `@melonlabs/melon-data` on npmjs.org | Public downloads. Configure live service access separately. |
 
-Configure npm trusted publishing for `@melonlabs/melon-data` with repository `Patrick3131/pi-packages` and workflow filename `publish-melon-data.yml`. If the first release needs a bootstrap credential, use a scope-limited `MELON_DATA_NPM_TOKEN` Actions secret for that publish step. The toolkit workflow uses its GitHub `GITHUB_TOKEN`.
+Configure npm trusted publishing for `@melonlabs/melon-data` with repository `Patrick3131/pi-packages` and workflow filename `publish-melon-data.yml`. The verify job waits for npm review and checks a fresh anonymous install. For an existing toolkit tag, run `publish.yml` with `verify_only` enabled. The toolkit workflow uses its GitHub `GITHUB_TOKEN`.
 
 Build the shared client locally with `npm run build:melon-data`. Both registry tarballs include compiled ESM and TypeScript declarations. The Git dependency’s prepare step builds the client when dev dependencies are installed. Pi's production Git install can load the extension sources with dev dependencies omitted. Existing Pi installations can keep using `git:github.com/Patrick3131/pi-packages` with their extension filters.
 

@@ -46,7 +46,8 @@ preferences it cannot see. Other sessions are unaffected until they read the fil
 
 Defaults are applied to a fresh session only. A session that already has a tool
 set — resumed, forked, reloaded, or owned by a preset — keeps it, and a
-delegated subagent session never reads or writes project preferences.
+delegated subagent session skips project activation. Research extensions check
+project denials even in delegated and restored sessions.
 
 ## Status reporting
 

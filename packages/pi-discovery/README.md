@@ -410,7 +410,7 @@ parameter/response types.
 
 ## Reddit research
 
-The `reddit` tool is active by default. It uses `DISCOVERY_BASE_URL` with the
+The `reddit` tool is available on demand by default. Set `DISCOVERY_REDDIT_ENABLED=0` to block it. It uses `DISCOVERY_BASE_URL` with the
 same VPN default as other Discovery tools.
 
 - `search` finds posts by topic and optionally scopes results to a subreddit.

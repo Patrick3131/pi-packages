@@ -65,7 +65,7 @@ block does not auto-detect server support.
 
 1. Load the extension through the installed Pi package.
 2. Enable the supported capabilities in the config Pi actually selects.
-3. Enable the registered tools with `/tools`, project defaults, a preset or an explicit tool allowlist.
+3. Use native tool search or codemode, or pin the registered tools in project defaults or a specialist allowlist.
 
 For example, `.pi/tools.json` can include:
 
@@ -79,9 +79,8 @@ For example, `.pi/tools.json` can include:
 
 A tool decision or preset cannot register a missing tool. With interaction false,
 `crawl_interact` never reaches `pi.registerTool()` and will not appear in `/tools`.
-Include it in any research preset that should use interaction; presets replace the
-active tool set. `/reload` after config changes, then enable the tool in `/tools`
-or reselect the updated preset. Existing session tool selections are preserved.
+Interaction requires an interactive session and confirmation of each call.
+Use `/reload` after config changes and inspect `/tools explain crawl_interact`.
 After updating Pi or installed extension code, fully restart Pi to avoid stale
 core/dependency exports.
 
@@ -92,7 +91,7 @@ core/dependency exports.
 - `returnMode: "inline"` returns a bounded preview **and still saves** unless `save: false` is explicit.
 - `save: false` performs no disk writes and returns bounded inline content. Omitted content is not recoverable with `crawl_read`; re-crawl with saving enabled. `save: false` plus `returnMode: "files"` fails before the network request.
 - `returnMode` selects file references or bounded inline previews. `maxCharsPerPage` and `maxCharsPerCall` can lower preview limits; larger values cannot lift the fixed cap. `preferFitMarkdown` defaults to false, preserving raw service Markdown; true explicitly selects a main-content view when available.
-- Enable/disable registered `crawl`, `crawl_read` and `crawl_interact` with `/tools`, `.pi/tools.json`, presets or explicit CLI/child tool allowlists. The extension does not rewrite the active set at load/reload.
+- Use `/tools explain crawl_read` to check availability. A project false blocks calls even when the name remains in branch history. Saved results include the manifest path and the next read arguments.
 
 ## Crawl and read
 

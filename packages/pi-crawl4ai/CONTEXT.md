@@ -22,7 +22,7 @@ crawl_interact → configured /execute_js → isolated pre/post snapshots
                          crawl_read exact path / URL lookup + optional retained-HTML article view
 ```
 
-`src/index.ts` registers typed `crawl` / `crawl_read`, capability-gated `crawl_interact`, and on-demand status/session/cleanup commands. Registration performs no network/subprocess probes and does not alter the active tool set. `/tools`, presets and explicit CLI/child allowlists own activation. No persistent UI, automatic delegation, local browser or hidden model/provider calls. Selector/schema extraction is provided by the configured remote capability.
+`src/index.ts` registers typed `crawl` / `crawl_read`, capability-gated `crawl_interact`, and on-demand status/session/cleanup commands. Registration performs no network or subprocess probes. The session start handler refreshes exposure against the host loadout, hard denials and direct pins. No persistent UI, automatic delegation, local browser or hidden model/provider calls. Selector/schema extraction is provided by the configured remote capability.
 
 ## Transport and service contract
 
