@@ -42,4 +42,4 @@ Validate the whole preset before mutation. Preserve the branch snapshot across s
 
 ## Research defaults in 0.7.3
 
-Saved project booleans only toggle direct and model-only tools. A provider can use true as permission for on-demand access. Presets with native loaders skip deferred schemas. Clearing a preset restores native search loads on that branch and drops obsolete pins.
+Saved project booleans only toggle direct and model-only tools. A provider can use true as permission for on-demand access. `/tools enable|disable` records that opt-in or denial explicitly, including for a tool Pi currently hides, and reports that the owning extension registers it again on the next load. Presets with native loaders skip deferred schemas. Clearing a preset restores native search loads on that branch and drops obsolete pins.

@@ -4,7 +4,7 @@ Everyday Pi conveniences, installed through the repository Git package:
 
 | Feature | Surface |
 |---|---|
-| Tools | `/tools`, `/tools list`, `/tools print`, `/tools save` |
+| Tools | `/tools`, `/tools list`, `/tools print`, `/tools save`, `/tools enable`, `/tools disable` |
 | Presets | `/preset`, `--preset`, Ctrl+Shift+U |
 | Skill mentions | `$skill-name` anywhere in a message, autocomplete, `/skill-mentions` |
 | Inline actions | `$model:`, `$thinking:`, `$tools:`, `$preset:` anywhere in a message; picking one or leaving the argument empty opens its picker |
@@ -81,7 +81,10 @@ entry, exclude mentions with
 
 Existing behavior/configuration remains unchanged:
 
-- `<cwd>/.pi/tools.json`: saved project tool decisions, read-only apart from `Ctrl+S` in the picker or an explicit `/tools save`; a save merges only declared-switch tools and never prunes names this session cannot see. Tools with `codemode`, `deferred`, or `hidden` exposure are reached or withheld by exposure, not by this file; `/tools` lists indirect tools read-only.
+- `<cwd>/.pi/tools.json`: saved project tool decisions, read-only apart from `Ctrl+S` in the picker, `/tools save`, `/tools enable` and `/tools disable`; every write merges and never prunes names this session cannot see.
+  - A declared switch follows its entry immediately.
+  - A hidden tool needs its opt-in recorded (`/tools enable <name>`) and the owning extension to register again: `/reload` or a new session.
+  - `codemode`, `deferred` and `hidden` tools are reached or withheld by exposure, not by an active-set toggle; `/tools` lists indirect rows read-only and points at `/tools enable` for hidden ones.
 - `<agent-dir>/presets.json` + `<cwd>/.pi/presets.json`: project names replace whole presets.
 - `preset-state`: shared recorded preset signal between tools/presets.
 - Skill syntax, input handling and autocomplete are unchanged.

@@ -44,6 +44,36 @@ export function isIndirectlyReachable(tool: ToolLike): boolean {
 export function isHiddenTool(tool: ToolLike): boolean {
 	return tool.exposure === "hidden";
 }
+export interface HiddenToolReason {
+	kind: "opt-in" | "denied" | "approval" | "unknown";
+	reason: string;
+	status: string;
+	command?: string;
+}
+
+/** Presentation only: a hidden definition's exact policy prefix is not authorization. */
+export function hiddenToolReason(tool: ToolLike): HiddenToolReason | undefined {
+	if (!isHiddenTool(tool)) return undefined;
+	const unknown: HiddenToolReason = { kind: "unknown", reason: "", status: "unavailable (hidden)" };
+	if (!tool.description.startsWith("Unavailable (")) return unknown;
+	const end = tool.description.indexOf("). ", 13);
+	if (end < 0) return unknown;
+	const reason = tool.description.slice(13, end);
+	const command = `/tools enable ${tool.name}`;
+	if (reason === `requires opt-in: ${command}` || reason === "requires explicit provider opt-in") {
+		return { kind: "opt-in", reason, command, status: "not enabled (opt-in available)" };
+	}
+	const denials: Record<string, string> = {
+		"disabled by configuration": "denied by configuration",
+		"excluded by CLI": "denied by CLI",
+		"project denial or invalid tools.json": "denied by project",
+		"blocked by the current preset": "denied by preset",
+	};
+	if (Object.hasOwn(denials, reason)) return { kind: "denied", reason, status: denials[reason] };
+	if (reason === "requires interactive approval") return { kind: "approval", reason, status: reason };
+	return { ...unknown, reason };
+}
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -76,7 +106,7 @@ export function formatSource(sourceInfo: ToolSourceInfoLike | undefined): string
 export function toolStatus(tool: ToolLike, options?: { enabled?: boolean }): string {
 	const exposure = tool.exposure;
 	if (exposure === "hidden") {
-		return "unavailable (hidden)";
+		return hiddenToolReason(tool)!.status;
 	}
 	if (options?.enabled === undefined) {
 		return exposure && INDIRECT_EXPOSURES.has(exposure) ? `indirect (${exposure})` : "declared";
@@ -144,6 +174,9 @@ export function formatToolDetails(tool: ToolLike, options?: { enabled?: boolean 
 	if (tool.exposure !== undefined) {
 		lines.push(`exposure: ${tool.exposure}`);
 	}
+	const hidden = hiddenToolReason(tool);
+	if (hidden?.reason) lines.push(`reason: ${hidden.reason}`);
+	if (hidden?.command) lines.push(`action: ${hidden.command} — then /reload or start a new session`);
 	if (tool.namespace) lines.push("namespace: " + tool.namespace.name);
 	lines.push(`source: ${formatSource(tool.sourceInfo)}`);
 
@@ -199,12 +232,13 @@ function truncateLine(text: string, limit: number): string {
 }
 
 function listRow(tool: ToolLike, column: number): string {
-	const description = firstLine(tool.description);
+	const hidden = hiddenToolReason(tool);
+	const description = hidden?.command ?? firstLine(tool.description);
 	if (!description) {
 		return `  ${tool.name}`;
 	}
 	const gap = " ".repeat(Math.max(2, column - tool.name.length));
-	return `  ${tool.name}${gap}${truncateLine(description, LIST_DESCRIPTION_LIMIT)}`;
+	return `  ${tool.name}${gap}${hidden?.command ? description : truncateLine(description, LIST_DESCRIPTION_LIMIT)}`;
 }
 
 /**
@@ -261,7 +295,10 @@ export function formatToolsList(tools: ToolLike[], options?: ToolsListOptions): 
 		summaryParts.push(`${indirect.length} indirect`);
 	}
 	if (hidden.length > 0) {
-		summaryParts.push(`${hidden.length} hidden`);
+		for (const kind of ["opt-in", "denied", "approval", "unknown"] as const) {
+			const count = hidden.filter(tool => hiddenToolReason(tool)?.kind === kind).length;
+			if (count) summaryParts.push(`${count} ${kind === "unknown" ? "hidden" : kind}`);
+		}
 	}
 
 	const sections: string[][] = [];
@@ -281,7 +318,10 @@ export function formatToolsList(tools: ToolLike[], options?: ToolsListOptions): 
 	pushSection("loaded on this branch", loaded);
 	const loaders = ["tool_search", "codemode"].filter(name => enabled?.has(name));
 	pushSection(enabled ? "indirect (" + (loaders.join(" or ") || "no active loader") + ")" : "indirect", indirect);
-	pushSection("hidden", hidden);
+	pushSection("not enabled — opt-in available", hidden.filter(tool => hiddenToolReason(tool)?.kind === "opt-in"));
+	pushSection("denied", hidden.filter(tool => hiddenToolReason(tool)?.kind === "denied"));
+	pushSection("requires interactive approval", hidden.filter(tool => hiddenToolReason(tool)?.kind === "approval"));
+	pushSection("hidden", hidden.filter(tool => hiddenToolReason(tool)?.kind === "unknown"));
 
 	const lines = [`Tools (${tools.length})${summaryParts.length > 0 ? ` — ${summaryParts.join(" · ")}` : ""}`];
 	for (const section of sections) {
@@ -312,10 +352,20 @@ export function inspectTools(tools: ToolLike[], active: Set<string>, action: str
 		const {name, description, parameters} = tool;
 		const bytes = Buffer.byteLength(JSON.stringify({name, description, parameters}));
 		const loaders = ["tool_search", "codemode"].filter(n => active.has(n));
-		const status = isHiddenTool(tool) ? "unavailable" : isIndirectlyReachable(tool)
+		const hidden = hiddenToolReason(tool);
+		const status = hidden ? hidden.status : isIndirectlyReachable(tool)
 			? active.has(name) ? "loaded" : loaders.length ? "on demand via " + loaders.join("/") : "no active loader"
 			: active.has(name) ? "declared" : "inactive";
-		return {bytes, declared: active.has(name), text: [name, status, tool.namespace?.name, tool.sourceInfo?.source, bytes+" B", firstLine(description)].filter(Boolean).join(" · ")};
+		// Explain names the policy reason in one line; the full details dump stays in
+		// `/tools print` and the picker's `?` view. An unknown prefix keeps the original
+		// description so recovery text is not lost, and a legacy opt-in reason still
+		// names the command.
+		const detail = action === "explain" && hidden?.reason && hidden.kind !== "unknown"
+			? hidden.command && !hidden.reason.includes(hidden.command)
+				? `${hidden.reason} · ${hidden.command}`
+				: hidden.reason
+			: firstLine(description);
+		return {bytes, declared: !hidden && active.has(name), text: [name, status, tool.namespace?.name, tool.sourceInfo?.source, bytes+" B", detail].filter(Boolean).join(" · ")};
 	});
 	const total = rows.reduce((sum,row) => sum + (row.declared ? row.bytes : 0), 0);
 	return [rows.length + " tools · estimated active declarations " + total + " UTF-8 bytes", ...rows.map(r => r.text)].join("\n");

@@ -30,7 +30,7 @@ the shared tool dispatch, unified schema and transport stay at the feature root.
 - Do not add `web_fetch`, Brave API search, or xAI search.
 - Default tools **off**, except the Reddit tool and the YouTube tools. YouTube accepts an
   explicit `DISCOVERY_YOUTUBE_ENABLED=0/false` opt-out; Amazon tools default off
-  and need `DISCOVERY_AMAZON_ENABLED=1`.
+  and need an explicit environment, project or settings opt-in.
 - Default URL is the VPN bind, not localhost.
 - Default engines are `brave,duckduckgo`.
 - Keep MIT attribution to `pi-searxng-search`.
@@ -129,3 +129,10 @@ items and accept older responses that omit candidate coverage.
 Use native namespaces and deferred exposure for permitted families. Test explicit opt-outs through search and codemode. Keep SDK evidence independent of Pi.
 
 Treat project true as provider permission only. With a native loader, discard legacy research pins and retain branch loads from successful tool searches.
+The global web researcher's child-only extension may opt its own session into web search and answers. Keep explicit denials effective and both research policies identical.
+
+Read `researchTools.optIn` only from optional host `getSettings()`. Keep
+both research policies byte-identical. Hard configuration denial stays first. Settings grants never preload
+schemas or grant children tools. Host arrays replace, not concatenate; document
+`[]` clearing and malformed-list typo risks. Environment defaults, project
+`/tools enable`, and settings opt-in are alternatives, never ways around denials.

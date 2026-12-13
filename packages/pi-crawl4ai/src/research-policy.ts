@@ -10,6 +10,38 @@ import type {
 
 type Definition = ToolDefinition<any, any, any>;
 
+export interface ResearchToolSettings {
+  optIn: ReadonlySet<string>;
+}
+
+export function readResearchToolSettings(value: unknown): ResearchToolSettings {
+  const block = value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown> : {};
+  const names = (list: unknown): Set<string> => new Set(
+    Array.isArray(list)
+      ? list.filter((name): name is string => typeof name === "string" && !!name.trim())
+      : [],
+  );
+  return { optIn: names(block.optIn) };
+}
+
+const webResearchTools = new Set([
+  "web_answer", "web_search_searxng", "crawl", "crawl_interact", "crawl_read", "reddit",
+  "youtube_search", "youtube_video", "youtube_channel", "youtube_transcript",
+]);
+
+// SDK children receive their allowlist separately from the CLI. Require the
+// child-only extension to opt in on this session's Pi event bus.
+function isWebResearcher(pi: ExtensionAPI, ctx: ExtensionContext): boolean {
+  if (ctx.hasUI) return false;
+  const hasParent = !!ctx.sessionManager?.getHeader?.()?.parentSession;
+  let claimed = false;
+  pi.events?.emit("pi-research:web-researcher", (inRunner: boolean) => {
+    claimed = hasParent || inRunner === true;
+  });
+  return claimed;
+}
+
 function preference(cwd: string, name: string): boolean | undefined {
   try {
     const data = JSON.parse(
@@ -33,7 +65,10 @@ function preference(cwd: string, name: string): boolean | undefined {
 }
 
 export function permitted(name: string, ctx: ExtensionContext): boolean {
-  if (preference(ctx.cwd, name) === false) return false;
+  return preference(ctx.cwd, name) !== false && presetAllows(name, ctx);
+}
+
+function presetAllows(name: string, ctx: ExtensionContext): boolean {
   const entry = ctx.sessionManager
     ?.getBranch?.()
     .slice()
@@ -76,25 +111,34 @@ export function researchRegistry(
   const modifiers = new Set(
     selection.filter((n) => n.startsWith("+")).map((n) => n.slice(1)),
   );
-  const register = (tool: Definition, ctx?: ExtensionContext) => {
+  const register = (tool: Definition, ctx?: ExtensionContext, researcher = false) => {
     const { name } = tool;
     const project = ctx && preference(ctx.cwd, name);
-    // A project may authorize a provider, but only a named CLI tool pins it.
-    const pin = selection.includes(name) || modifiers.has(name);
+    // Host runtime APIs are not initialized during context-less factory loading.
+    const settings = readResearchToolSettings(ctx
+      ? (pi.getSettings?.() as { researchTools?: unknown } | undefined)?.researchTools
+      : undefined);
+    // The host still filters the agent's allowed tools. Only the two web
+    // providers may change from default-off to enabled for this specialist.
+    const pin = selection.includes(name) || modifiers.has(name) ||
+      (researcher && webResearchTools.has(name));
     const optedIn =
-      project === true && !ctx?.sessionManager.getHeader?.()?.parentSession;
-    const interaction = name === "crawl_interact";
-    const reason = removed.has(name)
-      ? "excluded by CLI"
-      : disabled(name)
-        ? "disabled by environment"
+      !!ctx && !ctx.sessionManager.getHeader?.()?.parentSession &&
+      (project === true || settings.optIn.has(name));
+    const needsConfirmation = name === "crawl_interact" && !researcher;
+    const reason = disabled(name)
+      ? "disabled by configuration"
+      : removed.has(name)
+        ? "excluded by CLI"
         : project === false
           ? "project denial or invalid tools.json"
-          : interaction && ctx && !ctx.hasUI
-            ? "requires interactive approval"
-            : tool.defaultActive === false && !pin && !optedIn
-              ? "requires explicit provider opt-in"
-              : undefined;
+          : researcher && ctx && !presetAllows(name, ctx)
+            ? "blocked by the current preset"
+            : needsConfirmation && ctx && !ctx.hasUI
+              ? "requires interactive approval"
+              : tool.defaultActive === false && !pin && !optedIn
+                ? `requires opt-in: /tools enable ${name}`
+                : undefined;
     const loader =
       ctx &&
       pi.getActiveTools().some((n) => n === "tool_search" || n === "codemode");
@@ -115,7 +159,7 @@ export function researchRegistry(
     const exposure = reason
       ? "hidden"
       : pin || fallback
-        ? interaction
+        ? needsConfirmation
           ? "model-only"
           : "direct"
         : "deferred";
@@ -140,7 +184,7 @@ export function researchRegistry(
             name + " is unavailable under the current research policy.",
           );
         if (
-          interaction &&
+          needsConfirmation &&
           (!context?.hasUI ||
             !(await context.ui.confirm(
               "Allow browser interaction?",
@@ -156,9 +200,10 @@ export function researchRegistry(
   // Pi refreshes definitions by name and applies its own CLI filters. Only switch
   // to direct when the session actually lacks a loader or has an explicit pin.
   function refresh(ctx: ExtensionContext) {
+    const researcher = isWebResearcher(pi, ctx);
     const deferred = new Set<string>();
     for (const tool of definitions) {
-      if (register(tool, ctx) === "deferred") deferred.add(tool.name);
+      if (register(tool, ctx, researcher) === "deferred") deferred.add(tool.name);
     }
     const active = pi.getActiveTools();
     if (!active.includes("tool_search") && !active.includes("codemode")) return;

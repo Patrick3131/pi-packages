@@ -22,6 +22,7 @@ describe("pi-crawl4ai registration and on-demand status", () => {
     const activeTools = [...initialActiveTools];
     const commands: Record<string, { handler: (args: string, ctx: any) => Promise<void> }> = {};
     const pi = {
+      getSettings: jest.fn(() => ({})),
       registerTool: jest.fn(),
       registerCommand: jest.fn((name, spec) => { commands[name] = spec; }),
       on: jest.fn(), getActiveTools: jest.fn(() => [...activeTools]), setActiveTools: jest.fn(), appendEntry: jest.fn(), sendMessage: jest.fn(),
@@ -46,7 +47,10 @@ describe("pi-crawl4ai registration and on-demand status", () => {
     const log = jest.spyOn(console, "log").mockImplementation(() => {});
     const { pi } = createMockPi(); extension(pi);
     expect(fetchMock).not.toHaveBeenCalled(); expect(log).not.toHaveBeenCalled();
-    expect(pi.registerTool).toHaveBeenCalledTimes(2);
+    expect(pi.registerTool).toHaveBeenCalledTimes(3);
+    expect(pi.registerTool).toHaveBeenCalledWith(expect.objectContaining({
+      name: "crawl_interact", exposure: "hidden",
+    }));
   });
   it("checks auth-aware health only on demand without mutating tools", async () => {
     process.env.CRAWL4AI_API_TOKEN = "test-token";

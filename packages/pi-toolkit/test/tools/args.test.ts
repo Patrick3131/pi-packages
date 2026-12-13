@@ -31,6 +31,14 @@ test("parseToolsArgs rejects unknown verbs", () => {
 	assert.deepEqual(parseToolsArgs("dump"), { action: "unknown", raw: "dump" });
 	assert.deepEqual(parseToolsArgs("save extra"), { action: "unknown", raw: "save extra" });
 });
+test("parseToolsArgs accepts enable and disable with names", () => {
+	assert.deepEqual(parseToolsArgs("enable ad_library"), { action: "enable", query: "ad_library" });
+	assert.deepEqual(parseToolsArgs("DISABLE crawl_read"), { action: "disable", query: "crawl_read" });
+	assert.deepEqual(parseToolsArgs("enable read bash"), { action: "enable", query: "read bash" });
+	// A missing name is the handler's usage error, not an unknown verb.
+	assert.deepEqual(parseToolsArgs("enable"), { action: "enable", query: "" });
+});
+
 
 test("matchTools prefers exact names, then prefixes, then loose matches", () => {
 	assert.deepEqual(
@@ -104,4 +112,25 @@ test("completions offer list and complete tool names after it", () => {
 	);
 	assert.equal(getToolsArgumentCompletions("list cra", tools)?.[0]?.label, "crawl");
 	assert.equal(getToolsArgumentCompletions("list nope", tools), null);
+});
+
+test("completions offer enable/disable and complete tool names after them", () => {
+	assert.deepEqual(
+		getToolsArgumentCompletions("en", tools)?.map((item) => item.value),
+		["enable"],
+	);
+	assert.deepEqual(
+		getToolsArgumentCompletions("di", tools)?.map((item) => item.value),
+		["disable"],
+	);
+
+	const afterEnable = getToolsArgumentCompletions("enable ", tools);
+	assert.deepEqual(
+		afterEnable?.map((item) => item.value),
+		["enable crawl", "enable crawl_read", "enable read", "enable bash"],
+	);
+	assert.deepEqual(
+		getToolsArgumentCompletions("disable cra", tools)?.map((item) => item.value),
+		["disable crawl", "disable crawl_read"],
+	);
 });

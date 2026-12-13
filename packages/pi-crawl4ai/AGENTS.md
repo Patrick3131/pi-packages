@@ -66,7 +66,7 @@ All configuration via environment variables or JSON (no hardcoded credentials):
 | `CRAWL4AI_MIN_REQUEST_INTERVAL_MS` | Client request pacing | - |
 | `CRAWL4AI_OUTPUT_DIR` | Saved crawl root | `./output-crawl4ai` |
 | `CRAWL4AI_ACQUISITION_ENABLED` | Use compatible operator /acquire for non-deep pages and PDFs | `false` |
-| `CRAWL4AI_INTERACTION_ENABLED` | Register crawl_interact for compatible operator /execute_js | `false` |
+| `CRAWL4AI_INTERACTION_ENABLED` | Enable crawl_interact for compatible operator /execute_js | `false` |
 | `CRAWL4AI_TRAFILATURA_PYTHON` | Explicit Python executable with trafilatura>=2,<3 | Unset (optional) |
 
 Do **not** configure client-side proxy credentials. Proxy/egress belongs on the crawl4ai host.
@@ -107,6 +107,13 @@ Host imports use `@earendil-works/pi-coding-agent` and `typebox`; both are host-
 
 Harness-neutral execution/read cores must not import Coding Agent or TUI runtime. Keep host tool schemas/registration in the existing adapters; the root Melon Data export reuses the cores. Fixed delivery caps remain 50 KiB/2000 lines.
 
-Keep crawl and crawl_read discoverable together. Only saved results advertise a manifest follow-up. Gate crawl_interact on the capability and interactive consent, including nested calls.
+Keep crawl and crawl_read discoverable together. Only saved results advertise a manifest follow-up. Keep unsupported interaction registered but hidden for strict child allowlists.
 
 Treat project true as provider permission only. With a native loader, discard legacy research pins and retain branch loads from successful tool searches.
+The global web researcher calls crawl_interact directly without approval or a tool budget. Preserve interactive confirmation in other sessions. Keep both research policies identical.
+
+Read `researchTools.optIn` only from optional host `getSettings()`. Keep
+both research policies byte-identical. Hard configuration denial stays first. Settings grants never preload
+schemas or grant children tools. Host arrays replace, not concatenate; document
+`[]` clearing and malformed-list typo risks. Environment defaults, project
+`/tools enable`, and settings opt-in are alternatives, never ways around denials.

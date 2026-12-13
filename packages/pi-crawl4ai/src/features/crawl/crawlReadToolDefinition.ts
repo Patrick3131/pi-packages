@@ -9,7 +9,7 @@ export const crawlReadToolDefinition = {
     structuredOutputSchema: ReadEvidenceSchema,
     label: "Read Crawl Output",
     description: "Read saved crawl page, search manifest or chunks, extract article text from retained HTML without refetching.",
-    namespace: { name: "crawl", instructions: "Use exact saved paths with crawl_read. Browser interaction requires approval." },
+    namespace: { name: "crawl", instructions: "Use exact saved paths with crawl_read." },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     promptSnippet:
       "Read saved crawl pages or resolve a page URL through crawl-manifest.json via outline/chunks/window/full.",

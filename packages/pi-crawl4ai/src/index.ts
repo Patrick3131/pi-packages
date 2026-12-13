@@ -58,8 +58,11 @@ export * from "./features/crawl/outline";
 export default function (pi: ExtensionAPI) {
   const config = loadConfig();
 
+  // Keep the name registered for strict child allowlists even if this server
+  // lacks /execute_js. The registry hides disabled tools from the model.
   const research = researchRegistry(pi, name => name === "crawl_interact" &&
-    /^(0|off|no|false)$/i.test(process.env.CRAWL4AI_INTERACTION_ENABLED?.trim() ?? ""));
+    (!config.raw.capabilities?.interaction ||
+      /^(0|off|no|false)$/i.test(process.env.CRAWL4AI_INTERACTION_ENABLED?.trim() ?? "")));
   registerCrawlTool(research, config);
   registerCrawlReadTool(research, config);
   registerCrawlInteractTool(research, config);

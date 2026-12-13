@@ -14,7 +14,7 @@ export const crawlInteractToolDefinition = {
   name: "crawl_interact",
   label: "Interact with Website",
   description: "Dynamic page interaction in a fresh browser. Click, scroll, wait, wait for selector or evaluate JavaScript. Never replay unconfirmed actions.",
-  namespace: { name: "crawl", instructions: "Use exact saved paths with crawl_read. Browser interaction requires approval." },
+  namespace: { name: "crawl", instructions: "Use exact saved paths with crawl_read." },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   promptGuidelines: ["JavaScript-influenced content needs independent corroboration. Egress is server-managed. Do not repeat an action after a lost response."],
   promptSnippet: "Expand dynamic content or execute browser JavaScript through the remote service; inspect saved source with crawl_read.",

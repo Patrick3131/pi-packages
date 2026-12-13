@@ -3,12 +3,14 @@ import { test } from "node:test";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   createAgentSession,
   createCodemodeExtension,
   createToolSearchExtension,
   DefaultResourceLoader,
   ModelRuntime,
+  parseFrontmatter,
   SessionManager,
   SettingsManager,
 } from "@earendil-works/pi-coding-agent";
@@ -29,13 +31,16 @@ async function start(
   manager?: SessionManager,
   tools?: string[],
   interactive = false,
+  additionalExtensionPaths: string[] = [],
+  interactionEnabled = interactive,
+  settings = {},
 ) {
   const cwd = mkdtempSync(join(tmpdir(), "pi-research-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   mkdirSync(join(cwd, ".pi"));
   writeFileSync(join(cwd, ".pi/tools.json"), JSON.stringify(prefs));
   process.env.HOME = cwd;
-  process.env.CRAWL4AI_INTERACTION_ENABLED = interactive ? "1" : "0";
+  process.env.CRAWL4AI_INTERACTION_ENABLED = interactionEnabled ? "1" : "0";
   writeFileSync(
     join(cwd, "auth.json"),
     JSON.stringify({ openai: { type: "api_key", key: "offline-fixture" } }),
@@ -46,6 +51,7 @@ async function start(
     noSkills: true,
     noPromptTemplates: true,
     noThemes: true,
+    additionalExtensionPaths,
     extensionFactories: [
       createCodemodeExtension(),
       createToolSearchExtension(),
@@ -70,6 +76,7 @@ async function start(
     model: runtime.getModel("openai", "gpt-6.1-sol"),
     sessionManager: manager ?? SessionManager.inMemory(cwd),
     settingsManager: SettingsManager.inMemory({
+      ...settings,
       defaultTools: loaders.map((n) => "+" + n),
     }),
   });
@@ -111,6 +118,7 @@ test("general session declaration budget and direct fallback", async (t) => {
 import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
 import {
   searchResponse,
+  segmentResponse,
   textResponse,
 } from "../packages/pi-discovery/test/youtube-fixtures.ts";
 import { readFileSync } from "node:fs";
@@ -402,6 +410,7 @@ test("interaction refuses headless and declined calls before browser access", as
   let confirmations = 0;
   let start, tool;
   const registry = researchRegistry({
+    getSettings: () => ({}),
     registerTool(def) { tool = def; },
     on(_, cb) { start = cb; },
     getActiveTools: () => ["codemode"],
@@ -415,4 +424,77 @@ test("interaction refuses headless and declined calls before browser access", as
   }
   assert.equal(confirmations, 1);
   assert.equal(calls, 0);
+});
+
+
+import { researchRegistry } from "../packages/pi-discovery/src/research-policy.ts";
+import { hiddenToolReason, toolStatus } from "../packages/pi-toolkit/src/features/tools/format.ts";
+
+test("real policy definitions agree with toolkit hidden reason reporting", (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), "research-reasons-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  mkdirSync(join(cwd, ".pi"));
+  const cases = [
+    { disabled: true, reason: "disabled by configuration", kind: "denied", status: "denied by configuration" },
+    { removed: true, reason: "excluded by CLI", kind: "denied", status: "denied by CLI" },
+    { project: false, reason: "project denial or invalid tools.json", kind: "denied", status: "denied by project" },
+    { preset: true, reason: "blocked by the current preset", kind: "denied", status: "denied by preset" },
+    { name: "crawl_interact", reason: "requires interactive approval", kind: "approval", status: "requires interactive approval" },
+    { reason: "requires opt-in: /tools enable web_answer", kind: "opt-in", status: "not enabled (opt-in available)" },
+  ];
+  for (const c of cases) {
+    const name = c.name ?? "web_answer";
+    writeFileSync(join(cwd, ".pi/tools.json"), JSON.stringify(c.project === false ? { [name]: false } : {}));
+    let definition, refresh;
+    const argv = process.argv;
+    process.argv = [argv[0], argv[1], ...(c.removed ? ["--tools=-" + name] : [])];
+    try {
+      const registry = researchRegistry({
+        getActiveTools: () => ["tool_search"],
+        registerTool: tool => { definition = tool; },
+        on: (_, cb) => { refresh = cb; },
+        events: { emit: (_, cb) => { if (c.preset) cb(true); } },
+      }, () => !!c.disabled);
+      registry.registerTool({ name, description: "Summary", defaultActive: false, execute() {} });
+    } finally { process.argv = argv; }
+    refresh({}, { cwd, hasUI: false, sessionManager: { getHeader: () => ({}), getBranch: () => c.preset
+      ? [{ type: "custom", customType: "preset-state", data: { name: "local", tools: [] } }] : [] } });
+    const parsed = hiddenToolReason(definition);
+    assert.equal(parsed?.reason, c.reason);
+    assert.equal(parsed?.kind, c.kind);
+    assert.equal(toolStatus(definition), c.status);
+    if (c.kind === "opt-in") assert.equal(parsed?.command, "/tools enable " + name);
+  }
+});
+
+test("host effective research settings replace arrays, honor trust, and return isolated copies", () => {
+  const global = { researchTools: { optIn: ["ad_library"] } };
+  const merged = (project, trusted = true) => SettingsManager.fromStorage({
+    withLock(scope, fn) { fn(JSON.stringify(scope === "global" ? global : project)); },
+  }, { projectTrusted: trusted });
+  assert.deepEqual(merged({}).getSettings().researchTools, global.researchTools);
+  const manager = merged({ researchTools: { optIn: [] } });
+  assert.deepEqual(manager.getSettings().researchTools, { optIn: [] });
+  manager.getSettings().researchTools.optIn.push("reddit");
+  assert.deepEqual(manager.getSettings().researchTools.optIn, []);
+  assert.deepEqual(merged({ researchTools: { optIn: ["reddit"] } }).getSettings().researchTools.optIn, ["reddit"]);
+  assert.deepEqual(merged({ researchTools: { optIn: [] } }, false).getSettings().researchTools, global.researchTools);
+});
+
+test("settings-only permission stays on demand across search and reload", async (t) => {
+  const settings = { researchTools: { optIn: ["web_search_searxng"] } };
+  const s = await start(t, ["tool_search", "codemode"], {},
+    undefined, undefined, false, [], false, settings);
+  assert.equal(s.getAllTools().find(d => d.name === "web_search_searxng")?.exposure, "deferred");
+  assert.ok(!s.getActiveToolNames().includes("web_search_searxng"));
+  let requests = 0;
+  t.mock.method(globalThis, "fetch", async () => { requests++; throw new Error("No network expected"); });
+  script(s, [
+    ["tool_search", { query: "web_search_searxng", limit: 1 }],
+  ]);
+  await s.prompt("Inspect settings availability");
+  assert.ok(s.getActiveToolNames().includes("web_search_searxng"));
+  assert.equal(requests, 0);
+  await s.reload();
+  assert.ok(s.getActiveToolNames().includes("web_search_searxng"));
 });

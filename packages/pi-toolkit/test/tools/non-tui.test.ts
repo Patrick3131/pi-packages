@@ -11,11 +11,14 @@ test("bare /tools prints the catalog outside TUI mode", async () => {
 	const notifications: Array<{ message: string; level: string }> = [];
 
 	const pi = {
+		getSettings: () => ({}),
 		appendEntry: (_type: string, data: ToolsPrintData) => {
 			appended = data;
 		},
 		getActiveTools: () => ["read"],
-		getAllTools: () => [{ name: "read", description: "Read a file" }],
+		getAllTools: () => [{ name: "read", description: "Read a file" },
+			{ name: "ad_library", exposure: "hidden", description: "Unavailable (requires opt-in: /tools enable ad_library). Ads" },
+			{ name: "web_answer", exposure: "hidden", description: "Unavailable (disabled by configuration). Answer" }],
 		getFlag: () => undefined,
 		on: () => undefined,
 		registerCommand: (_name: string, command: { handler: typeof handler }) => {
@@ -37,8 +40,11 @@ test("bare /tools prints the catalog outside TUI mode", async () => {
 		},
 	} as unknown as ExtensionCommandContext);
 
-	assert.deepEqual(appended?.toolNames, ["read"]);
+	assert.deepEqual(appended?.toolNames, ["read", "ad_library", "web_answer"]);
 	assert.match(appended?.text ?? "", /read  \[enabled\]/);
+	assert.match(appended?.text ?? "", /not enabled \(opt-in available\)/);
+	assert.match(appended?.text ?? "", /action: \/tools enable ad_library/);
+	assert.match(appended?.text ?? "", /denied by configuration/);
 	assert.equal(notifications.length, 1);
 	assert.equal(notifications[0]?.level, "info");
 	assert.match(notifications[0]?.message ?? "", /read  \[enabled\]/);

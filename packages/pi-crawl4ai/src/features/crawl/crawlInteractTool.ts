@@ -5,7 +5,6 @@ import { crawlInteractToolDefinition } from "./crawlInteractToolDefinition";
 import { executeCrawlInteract } from "./crawlCapabilities";
 
 export function registerCrawlInteractTool(pi: ExtensionAPI, config: Crawl4AIConfig): void {
-  if (!config.raw.capabilities?.interaction) return;
   pi.registerTool(defineTool({
     ...crawlInteractToolDefinition,
     outputSchema: acquisitionSchema,

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
@@ -11,6 +11,7 @@ import toolsExtension, { type ToolsPrintData } from "../../src/features/tools/in
 const ENV = "PI_TOOLS_LIST_AT_START";
 
 interface FixtureOptions {
+	hidden?: boolean;
 	/** Active tools at session start, as Pi's native selection left them. */
 	active?: string[];
 	/** Simulates a delegated child session, which carries a parent session path. */
@@ -49,10 +50,11 @@ function fixture(t: TestContext, options: FixtureOptions = {}) {
 		},
 	} as unknown as ExtensionContext;
 	const pi = {
+		getSettings: () => ({}),
 		appendEntry: (_type: string, data: ToolsPrintData) => {
 			appended.push(data);
 		},
-		getAllTools: () => catalog.map((name) => ({ name, description: `Desc for ${name}` })),
+		getAllTools: () => catalog.map((name) => ({ name, description: options.hidden && name === "crawl" ? "Unavailable (disabled by configuration). Crawl" : `Desc for ${name}`, exposure: options.hidden && name === "crawl" ? "hidden" : "direct" })),
 		getActiveTools: () => active,
 		setActiveTools: (names: string[]) => {
 			active = names;
@@ -157,4 +159,14 @@ test("delegated child sessions and declared loadouts stay quiet", async (t) => {
 		await loadout.start("new");
 		assert.equal(loadout.appended.length, 0);
 	});
+});
+
+
+test("startup roster labels configuration denials without writing project preferences", async (t) => {
+	const f = fixture(t, { hidden: true });
+	writeFileSync(f.path, '{"crawl":true}');
+	await withEnv("1", () => f.start("startup"));
+	assert.match(f.appended[0]?.text ?? "", /1 denied/);
+	assert.match(f.appended[0]?.text ?? "", /disabled by configuration/);
+	assert.equal(readFileSync(f.path, "utf8"), '{"crawl":true}');
 });

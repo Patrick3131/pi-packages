@@ -19,7 +19,8 @@ Pi package that registers `/tools` and project tool defaults.
 
 - Names are the full `/tools` registry names; values must be `true` or `false`.
 - The file is read, never reconciled. Nothing about starting, resuming, or
-  using a session rewrites it; only an explicit save does.
+  using a session rewrites it; only an explicit save, `/tools enable` or
+  `/tools disable` writes.
 - A name the file does not mention keeps Pi's normal behavior for that session.
   Names set to `true` are enabled and names set to `false` are disabled when the
   file is applied.
@@ -38,6 +39,8 @@ Pi package that registers `/tools` and project tool defaults.
 | Enter/Space in `/tools` | This session only, for declared-switch tools |
 | `Ctrl+S` in `/tools` | Merge this session's declared-switch decisions into `.pi/tools.json` |
 | `/tools save` | Same as `Ctrl+S` |
+| `/tools enable <name> [name...]` | Record `true` for each tool — a durable project opt-in even when this session cannot activate it |
+| `/tools disable <name> [name...]` | Record `false` for each tool |
 | New session / `/preset` → `(none)` | Read `.pi/tools.json` |
 
 Saving merges: it rewrites only declared-switch tools (see Status reporting), and
@@ -51,7 +54,7 @@ project denials even in delegated and restored sessions.
 
 ## Status reporting
 
-The picker separates three kinds of tool:
+The picker separates tool availability from activation:
 
 - **Declared switch** (`direct`, `model-only`) — listed as a toggle. `enabled` and
   `disabled` reflect the active set, and Enter/Space changes it for this session.
@@ -59,19 +62,26 @@ The picker separates three kinds of tool:
   exposure as its badge. They are reachable through `tool_search` or `codemode`
   while inactive, so Enter/Space does nothing; `?` still expands details. The
   section is for a complete overview, not for saving a decision.
-- **Hidden** (`hidden`) — omitted because it cannot be activated; the subtitle
-  reports how many were left out.
+- **Not enabled — opt-in available** (`hidden`) — separate read-only rows with
+  a `not enabled` badge and exact `/tools enable <name>` command, then `/reload`
+  or a new session. Enter/Space never activates them; Ctrl+S never writes them.
+- Other **hidden** tools are counted separately as denied, approval-required or
+  unknown. Use `/tools explain <name>` for the exact reason. Configuration, CLI,
+  project and preset denials are not overcome by an opt-in command.
 
 `Tab` / `Shift+Tab` cycle `all → active → inactive`. The active and inactive views
-contain only declared-switch rows; the indirect read-only section is shown only in
+contain only declared-switch rows; the indirect and opt-in read-only sections are shown only in
 `all`.
 
 `/tools print` always dumps the complete catalog with those statuses. Toggles are
 read back from Pi after a change, so a tool that cannot be activated is never
-reported as enabled, and exposure itself is managed in `.pi/mcp.json` or `/mcp`.
+reported as enabled, and exposure itself is managed by the owning extension's
+configuration. For a `hidden` tool that exposes an opt-in decision, `/tools
+enable <name>` records it and a reload registers the tool again; a denial is
+recorded with `/tools disable <name>`.
 
 `/tools list` is the glanceable counterpart: a compact roster with one line per
-tool, grouped `active` / `inactive` / `indirect` / `hidden` under a count
+tool, grouped active / inactive / loaded / indirect / opt-in / denied / approval / unknown hidden under a count
 summary. It skips the unavailable-saved section and saved-preferences warnings
 that the diagnostic dump reports.
 
@@ -88,6 +98,14 @@ that the diagnostic dump reports.
   prints the catalog in non-TUI clients such as Pi Web.
 - `/tools save` — merge the current session's declared-switch decisions into
   `.pi/tools.json`
+- `/tools enable <name> [name...]` — record `true` in `.pi/tools.json` for each
+  tool, including a hidden one this session cannot activate. Merges; unknown
+  names abort without a write. A declared switch follows immediately, and an
+  indirect or hidden tool registers on the next load (`/reload` or a new
+  session).
+- `/tools disable <name> [name...]` — record `false` the same way. It can add a
+  project denial, which research extensions check even in delegated and
+  restored sessions.
 
 ## Startup roster
 
@@ -116,3 +134,9 @@ Explicit CLI --tools/--exclude-tools/--no-tools selection owns startup ahead of
 project defaults. Research denials apply even to restored tools.
 
 Use `/tools search <words>`, `/tools explain <name>` and `/tools stats` for read-only inspection. Loaded tools appear separately from on-demand tools. Byte counts estimate UTF-8 declaration size.
+
+Inspection (`/tools`, list, print, search, explain, stats, startup roster) never
+writes configuration. `/tools explain` retains full reasons and opt-in commands;
+`/tools list` keeps opt-in commands untruncated. Unknown third-party hidden
+reasons stay `unavailable (hidden)`. Research settings may also grant permission;
+enabling never claims a hidden tool is active. Only the provider's registration policy grants access.

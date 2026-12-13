@@ -2,9 +2,10 @@
  * Official Pi /tools command, packaged so it can be installed like pi-presets.
  *
  * Project defaults live in <cwd>/.pi/tools.json and are input only: nothing in a
- * session lifecycle writes that file. Only `Ctrl+S` / `/tools save` writes, and that
- * write merges instead of reconciling, so a catalog that happens to be missing
- * names (restricted allowlist, MCP server still connecting, extension that
+ * session lifecycle writes that file. Only `Ctrl+S` / `/tools save`,
+ * `/tools enable` and `/tools disable` write, and each write merges instead of
+ * reconciling, so a catalog that happens to be missing names (restricted
+ * allowlist, MCP server still connecting, extension that
  * failed to load, delegated child session) can never delete or flip them.
  *
  * A name the file does not mention keeps Pi's native choice; absence is never a
@@ -24,7 +25,7 @@ import {
 	formatToolsList,
 	formatUnavailableSaved,
 	isDeclaredSwitch,
-	isHiddenTool,
+	hiddenToolReason,
 	isIndirectlyReachable,
 } from "./format.js";
 import { buildToolPickerRows, formatPickerToolDescription } from "./picker.js";
@@ -166,6 +167,73 @@ export default function toolsExtension(pi: ExtensionAPI) {
 		ctx.ui.notify(`Saved project tool defaults to ${path}`, "info");
 	}
 
+	/**
+	 * An explicit project decision, written even for a tool this session cannot
+	 * activate. `hidden` is a state Pi never activates; this records a durable
+	 * project opt-in without hand-editing the file. The write merges:
+	 * keys this session does not know survive untouched.
+	 */
+	function setProjectToolDecisions(
+		ctx: ExtensionCommandContext,
+		names: string[],
+		enabled: boolean,
+	): void {
+		if (!sessionOwnsProjectPreferences(ctx)) {
+			ctx.ui.notify("A delegated subagent session does not own this project's tool preferences.", "warning");
+			return;
+		}
+		refreshCatalog();
+		const unknown = names.filter((name) => !allTools.some((tool) => tool.name === name));
+		if (unknown.length > 0) {
+			ctx.ui.notify(`${unknown.join(", ")} is not registered in this session. Nothing was written.`, "error");
+			return;
+		}
+		const path = projectPath(ctx.cwd);
+		const existing = readProjectToolsConfig(path);
+		if (existing.status === "invalid") {
+			ctx.ui.notify(
+				`${path} is not valid JSON tool preferences (${existing.error}). Fix or remove it, then try again.`,
+				"error",
+			);
+			return;
+		}
+
+		const tools: ProjectToolsConfig = { ...(existing.status === "ok" ? existing.tools : {}) };
+		for (const name of names) tools[name] = enabled;
+		writeProjectToolsConfig(path, tools);
+		applyProjectOverrides(Object.fromEntries(names.map((name) => [name, enabled])));
+
+		// A declared switch can follow the file now. An indirect or hidden tool is
+		// registered at load time, so the decision lands on the next load.
+		const later = names.filter((name) => {
+			const tool = allTools.find((candidate) => candidate.name === name);
+			return !tool || !isDeclaredSwitch(tool);
+		});
+		const notes: string[] = [];
+		if (later.length > 0) {
+			notes.push(`Applies on the next load for ${later.join(", ")}: run /reload or start a new session.`);
+		}
+		if (enabled) {
+			// An opt-in cannot lift a configuration denial or an approval
+			// requirement; say so instead of promising a working tool.
+			const blocked = names.filter((name) => {
+				const tool = allTools.find((candidate) => candidate.name === name);
+				const status = tool && hiddenToolReason(tool)?.status;
+				return status === "denied by configuration" || status === "requires interactive approval";
+			});
+			if (blocked.length > 0) {
+				notes.push(`Still unavailable after the opt-in for ${blocked.join(", ")}: /tools explain <name> shows the remaining reason.`);
+			}
+		}
+		if (presetOwnsTools(ctx)) {
+			notes.push("The active preset owns this session's tool set; the saved decision applies outside it.");
+		} else if (cliOwnsTools(process.argv.slice(2))) {
+			notes.push("This session's --tools selection owns the tool set; the saved decision applies to sessions without one.");
+		}
+		const verdict = enabled ? "Enabled" : "Disabled";
+		ctx.ui.notify([`${verdict} ${names.join(", ")} in ${path}`, ...notes].join("\n"), notes.length > 0 ? "warning" : "info");
+	}
+
 	function readPreferences(ctx: ExtensionContext): ProjectToolsConfig | undefined {
 		const path = projectPath(ctx.cwd);
 		const read = readProjectToolsConfig(path);
@@ -231,14 +299,9 @@ export default function toolsExtension(pi: ExtensionAPI) {
 		readPreferences(ctx);
 		let detailsMode = false;
 
-		/**
-		 * Declared-switch tools are the only rows with a working toggle. `deferred`
-		 * and `codemode` tools stay reachable while inactive, so they appear below as
-		 * read-only rows for a complete overview; `hidden` tools cannot be activated
-		 * and are reported only as a count. Exposure is set in configuration.
-		 */
-		const listedTools = allTools.filter((tool) => isDeclaredSwitch(tool) || isIndirectlyReachable(tool));
-		const hiddenCount = allTools.filter(isHiddenTool).length;
+		// Hidden opt-ins are informational, never active-set switches.
+		const listedTools = allTools.filter((tool) => isDeclaredSwitch(tool) || isIndirectlyReachable(tool) || hiddenToolReason(tool)?.kind === "opt-in");
+		const hidden = allTools.map(hiddenToolReason).filter(reason => reason !== undefined);
 		const hasIndirect = allTools.some(isIndirectlyReachable);
 
 		/**
@@ -289,11 +352,13 @@ export default function toolsExtension(pi: ExtensionAPI) {
 		if (hasIndirect) {
 			subtitleNotes.push("indirect rows are read-only");
 		}
-		if (hiddenCount > 0) {
-			subtitleNotes.push(`${hiddenCount} hidden not shown`);
+		for (const kind of ["opt-in", "denied", "approval", "unknown"] as const) {
+			const count = hidden.filter(reason => reason.kind === kind).length;
+			if (count) subtitleNotes.push(`${count} ${kind === "unknown" ? "hidden (unknown)" : kind}`);
 		}
+		if (hidden.length) subtitleNotes.push("/tools explain <name> for reasons");
 		const subtitle = subtitleNotes.length > 0
-			? `${subtitleNotes.join(" · ")} · exposure set in config`
+			? subtitleNotes.join(" · ")
 			: undefined;
 
 		await searchablePicker(ctx, {
@@ -346,7 +411,7 @@ export default function toolsExtension(pi: ExtensionAPI) {
 	});
 
 	pi.registerCommand("tools", {
-		description: "Enable/disable session tools, print details, or save project defaults",
+		description: "Toggle session tools, save a project opt-in/denial, print details, or save project defaults",
 		getArgumentCompletions: (prefix) => getToolsArgumentCompletions(prefix, pi.getAllTools()),
 		handler: async (args, ctx) => {
 			const command = parseToolsArgs(args);
@@ -362,13 +427,25 @@ export default function toolsExtension(pi: ExtensionAPI) {
 				printTools(command.query, ctx, "list");
 				return;
 			}
+			if (command.action === "enable" || command.action === "disable") {
+				const names = command.query.split(/\s+/).filter(Boolean);
+				if (names.length === 0) {
+					ctx.ui.notify(
+						`Name at least one tool: /tools ${command.action} <name> [name...]`,
+						"error",
+					);
+					return;
+				}
+				setProjectToolDecisions(ctx, names, command.action === "enable");
+				return;
+			}
 			if (command.action === "save") {
 				saveProjectDefaults(ctx);
 				return;
 			}
 			if (command.action === "unknown") {
 				ctx.ui.notify(
-				`Unknown /tools argument "${command.raw}". Try /tools, /tools list [name], /tools print [name], or /tools save`,
+				`Unknown /tools argument "${command.raw}". Try /tools, /tools enable <name>, /tools disable <name>, /tools list [name], /tools print [name], or /tools save`,
 					"error",
 				);
 				return;

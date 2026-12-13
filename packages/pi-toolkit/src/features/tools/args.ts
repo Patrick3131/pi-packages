@@ -8,11 +8,14 @@ export type ToolsCommand =
 	| { action: "print"; query: string }
 	| { action: "list"; query: string }
 	| { action: "save" }
+	| { action: "enable" | "disable"; query: string }
 	| { action: "unknown"; raw: string };
 
 const PRINT_COMMAND = "print";
 const LIST_COMMAND = "list";
 const SAVE_COMMAND = "save";
+const ENABLE_COMMAND = "enable";
+const DISABLE_COMMAND = "disable";
 
 export function parseToolsArgs(args: string): ToolsCommand {
 	const trimmed = args.trim();
@@ -30,6 +33,15 @@ export function parseToolsArgs(args: string): ToolsCommand {
 	}
 	if (first?.toLowerCase() === SAVE_COMMAND && rest.length === 0) {
 		return { action: "save" };
+	}
+	if (
+		(first?.toLowerCase() === ENABLE_COMMAND || first?.toLowerCase() === DISABLE_COMMAND)
+	) {
+		// Names are required; the handler reports usage rather than guessing.
+		return {
+			action: first.toLowerCase() === ENABLE_COMMAND ? "enable" : "disable",
+			query: rest.join(" ").trim(),
+		};
 	}
 	if (first?.toLowerCase() === LIST_COMMAND) {
 		return { action: "list", query: rest.join(" ").trim() };
@@ -104,12 +116,29 @@ export function getToolsArgumentCompletions(
 				label: SAVE_COMMAND,
 				description: "Write the current session tools to .pi/tools.json",
 			},
+			{
+				value: ENABLE_COMMAND,
+				label: ENABLE_COMMAND,
+				description: "Save a project opt-in, including for a hidden tool, and reload to register it",
+			},
+			{
+				value: DISABLE_COMMAND,
+				label: DISABLE_COMMAND,
+				description: "Save a project denial for a tool",
+			},
 		].filter((item) => item.value.startsWith(first.toLowerCase()));
 		return commands.length > 0 ? commands : null;
 	}
 
 	const verb = first.toLowerCase();
-	if (verb !== PRINT_COMMAND && verb !== LIST_COMMAND && verb !== "explain" && verb !== "search") {
+	if (
+		verb !== PRINT_COMMAND &&
+		verb !== LIST_COMMAND &&
+		verb !== ENABLE_COMMAND &&
+		verb !== DISABLE_COMMAND &&
+		verb !== "explain" &&
+		verb !== "search"
+	) {
 		return null;
 	}
 

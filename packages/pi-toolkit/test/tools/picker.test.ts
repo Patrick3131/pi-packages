@@ -5,6 +5,7 @@ import type { ToolLike } from "../../src/features/tools/format.js";
 import {
 	buildToolPickerRows,
 	INDIRECT_SECTION_LABEL,
+	OPT_IN_SECTION_LABEL,
 	INDIRECT_SECTION_VALUE,
 } from "../../src/features/tools/picker.js";
 
@@ -54,4 +55,18 @@ test("details mode expands every listed row, including indirect tools", () => {
 	assert.ok(indirect);
 	assert.match(indirect.description ?? "", /status: inactive \(indirect via deferred\)/);
 	assert.match(indirect.description ?? "", /exposure: deferred/);
+});
+
+
+test("opt-in-only catalogs have a separate read-only section and full action details", () => {
+	const tool = { name: "ad_library", exposure: "hidden", description: "Unavailable (requires opt-in: /tools enable ad_library). Ads summary" };
+	const rows = buildToolPickerRows([tool], { enabledTools: new Set([tool.name]) });
+	assert.equal(rows[0]?.label, OPT_IN_SECTION_LABEL);
+	assert.equal(rows[1]?.selectable, false);
+	assert.equal(rows[1]?.current, undefined);
+	assert.equal(rows[1]?.badge, "not enabled");
+	assert.equal(rows[1]?.description, "/tools enable ad_library — then /reload or start a new session — Ads summary");
+	const details = buildToolPickerRows([tool], { enabledTools: new Set(), detailsMode: true })[1]?.description ?? "";
+	assert.match(details, /exposure: hidden/);
+	assert.match(details, /action: \/tools enable ad_library/);
 });

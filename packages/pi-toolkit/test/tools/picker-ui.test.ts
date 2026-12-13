@@ -19,6 +19,9 @@ test("the picker searches, filters, and saves without stealing letters", async (
 		{ name: "inline_actions", description: "Inline actions", exposure: "direct" },
 		{ name: "source_check", description: "Check a source", exposure: "direct" },
 		{ name: "agent_browser_action", description: "Act on a browser", exposure: "deferred" },
+		{ name: "ad_library", description: "Unavailable (requires opt-in: /tools enable ad_library). Ads", exposure: "hidden" },
+		{ name: "denied_provider", description: "Unavailable (disabled by configuration). Denied", exposure: "hidden" },
+		{ name: "crawl_interact", description: "Unavailable (requires interactive approval). Interact", exposure: "hidden" },
 		{ name: "secret", description: "Not reachable", exposure: "hidden" },
 	];
 	let active = ["read"];
@@ -53,6 +56,7 @@ test("the picker searches, filters, and saves without stealing letters", async (
 	} as unknown as ExtensionCommandContext;
 
 	const pi = {
+		getSettings: () => ({}),
 		appendEntry: () => undefined,
 		getActiveTools: () => active,
 		getAllTools: () => catalog,
@@ -71,11 +75,11 @@ test("the picker searches, filters, and saves without stealing letters", async (
 	const pending = command("", ctx);
 
 	assert.ok(component);
-	const rendered = component.render(80).join("\n");
+	const rendered = component.render(180).join("\n");
 	assert.match(rendered, /→ read/);
 	assert.match(rendered, /Reachable via tool_search \/ codemode/);
 	assert.match(rendered, /agent_browser_action \[deferred\]/);
-	assert.match(rendered, /1 hidden not shown/);
+	assert.match(rendered, /1 opt-in · 1 denied · 1 approval · 1 hidden \(unknown\)/);
 	assert.doesNotMatch(rendered, /secret/);
 
 	// Declared rows come first; walk past both inactive ones to the indirect row.
@@ -92,6 +96,15 @@ test("the picker searches, filters, and saves without stealing letters", async (
 	component.handleInput(KEYS.confirm);
 	assert.deepEqual(active, ["read"], "a read-only row never changes the active set");
 
+	component.handleInput(KEYS.down);
+	assert.match(component.render(300).join("\n"), /→ ad_library/);
+	component.handleInput("?");
+	assert.match(component.render(300).join("\n"), /action: \/tools enable ad_library/);
+	component.handleInput("?");
+	component.handleInput(KEYS.confirm);
+	component.handleInput(" ");
+	assert.deepEqual(active, ["read"], "opt-in rows cannot activate hidden tools");
+
 	// i and s are printable now; they must narrow the list instead of running actions.
 	component.handleInput("s");
 	assert.match(component.render(80).join("\n"), /source_check/);
@@ -106,6 +119,7 @@ test("the picker searches, filters, and saves without stealing letters", async (
 	assert.match(filtered, /→ read/);
 	assert.doesNotMatch(filtered, /inline_actions/);
 	assert.doesNotMatch(filtered, /agent_browser_action/);
+	assert.doesNotMatch(filtered, /ad_library/);
 
 	component.handleInput("\t");
 	filtered = component.render(80).join("\n");
@@ -113,6 +127,7 @@ test("the picker searches, filters, and saves without stealing letters", async (
 	assert.match(filtered, /→ inline_actions/);
 	assert.match(filtered, /source_check/);
 	assert.doesNotMatch(filtered, /agent_browser_action/);
+	assert.doesNotMatch(filtered, /ad_library/);
 	assert.doesNotMatch(filtered, /→ read/);
 
 	component.handleInput(KEYS.confirm);

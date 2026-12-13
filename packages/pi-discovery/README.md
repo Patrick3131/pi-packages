@@ -5,9 +5,9 @@ Direct SearXNG search (`web_search_searxng`), server-owned Luna research
 search/channels/transcripts, and Amazon New Releases/search/product detail.
 Search, answer, Ad Library, social and Amazon tools default off; Reddit and YouTube
 default to on-demand access with native search or codemode.
-Project opt-ins grant access on demand. Old true values never force a direct declaration with a native loader.
+Project and settings opt-ins grant access on demand. Old true values never force a direct declaration with a native loader.
 Enable the default-off tools with project `.pi/tools.json`, explicit host
-selection or env defaults:
+selection, `researchTools.optIn` settings (below), or env defaults:
 
 ```json
 { "web_search_searxng": true, "web_answer": true }
@@ -17,7 +17,47 @@ selection or env defaults:
 DISCOVERY_WEB_SEARCH_ENABLED=1 DISCOVERY_WEB_ANSWER_ENABLED=1 pi
 ```
 
-Explicit environment or project false blocks direct and nested calls, including saved selections. Unset an off flag before opting in. Use `/tools explain reddit` for diagnosis.
+Explicit environment or project false blocks direct and nested calls, including saved selections. Unset an off flag before opting in. `/tools enable <name>` writes the project opt-in for a default-off tool, including one currently hidden; the tool registers as deferred on the next load, so run `/reload` or start a new session. Use `/tools explain reddit` for diagnosis.
+
+
+### Research availability settings
+
+Pi's effective settings can grant default-off tools without project `tools.json`
+writes:
+
+```json
+{"researchTools":{"optIn":["ad_library"]}}
+```
+
+Use exact registered names (case-sensitive, no family names or globs). Read from
+Pi's `getSettings()` snapshot: agent-dir `settings.json`, trusted project
+`.pi/settings.json`, and host overrides. On older hosts without that API this
+settings tier has no opinion. Edit settings then `/reload` or start a new session.
+Object properties merge, but a supplied `optIn` array **replaces** its inherited array:
+`optIn: []` clears inherited opt-ins; omitted `optIn` inherits it.
+
+Resolution, first applicable denial then permission:
+1. Hard environment/configuration denial.
+2. Explicit CLI exclusion (negative wins a matching positive).
+3. Project `false` or invalid/unreadable `.pi/tools.json`.
+4. Existing preset restriction (specialist exposure; execution checks in all sessions).
+5. Existing interactive approval requirement.
+6. Explicit CLI/specialist pin, within the host's allowed set.
+7. Project `true`, outside delegated children.
+8. Effective `researchTools.optIn`, outside delegated children.
+9. Existing capability default; default-off tools otherwise stay hidden.
+
+Opt-ins grant permission, not declarations: with a native loader tools remain
+on demand; the existing direct fallback applies without a loader, preset or
+restored loadout. Children ignore project/settings grants, but retain explicit
+pins and obey denials. Missing keys mean no opinion, not an allowlist.
+
+Malformed `researchTools` blocks (null, arrays or non-objects) are ignored.
+Non-array lists are ignored separately; non-string/blank entries are skipped,
+duplicates deduplicated and unknown keys/names ignored. Names are not trimmed or
+normalized.
+Invalid settings-file JSON follows Pi's scope-load error behavior. No files are
+repaired or written by inspection. Permission is not proof of backend health.
 
 | Configuration                   | Default               |
 | ------------------------------- | --------------------- |
@@ -62,8 +102,10 @@ Batch lookups require Discovery's batch API. Use individual searches for paginat
 
 ### LinkedIn
 
-Enable `ad_library` with `DISCOVERY_AD_LIBRARY_ENABLED=1` or select
-it in Pi. Search by keyword, company page ID, LinkedIn company URL or slug, or
+Enable `ad_library` with `DISCOVERY_AD_LIBRARY_ENABLED=1`, `/tools enable
+ad_library` in the project, or `--tools +ad_library` for one run. It registers
+either way; the project, environment or CLI selection decides whether it is
+reachable. Search by keyword, company page ID, LinkedIn company URL or slug, or
 use payer/account-owner filters. Set `include_transparency` to request available
 impression ranges and targeting. Limits below 24 are raised to one LinkedIn
 page and disclosed. Pass `next_cursor` with the original selector and filters

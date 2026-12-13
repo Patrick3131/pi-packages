@@ -58,7 +58,7 @@ block does not auto-detect server support.
 | Setting | Where it is configured | Effect |
 | --- | --- | --- |
 | `capabilities.acquisition` / `CRAWL4AI_ACQUISITION_ENABLED` | Pi client | Routes non-deep `crawl` to `/acquire` for selectors, structured extraction and PDFs |
-| `capabilities.interaction` / `CRAWL4AI_INTERACTION_ENABLED` | Pi client | Registers `crawl_interact`, which calls `/execute_js` |
+| `capabilities.interaction` / `CRAWL4AI_INTERACTION_ENABLED` | Pi client | Enables `crawl_interact`, which calls `/execute_js` |
 | `CRAWL4AI_EXECUTE_JS_ENABLED` | Crawl4AI server | Allows the operator `/execute_js` endpoint; the compatible server must also implement the route |
 
 ### Registration and activation are separate
@@ -77,9 +77,57 @@ For example, `.pi/tools.json` can include:
 }
 ```
 
-A tool decision or preset cannot register a missing tool. With interaction false,
-`crawl_interact` never reaches `pi.registerTool()` and will not appear in `/tools`.
-Interaction requires an interactive session and confirmation of each call.
+`/tools enable crawl crawl_read` records the same project opt-in, including while a
+tool is still hidden, and needs `/reload` or a new session to apply. `crawl_interact`
+stays hidden until the interaction capability and `execute_js` are enabled in config;
+the opt-in alone does not unhide it.
+
+
+### Research availability settings
+
+Pi's effective settings can grant default-off tools without project `tools.json`
+writes:
+
+```json
+{"researchTools":{"optIn":["crawl_interact"]}}
+```
+
+Use exact registered names (case-sensitive, no family names or globs). Read from
+Pi's `getSettings()` snapshot: agent-dir `settings.json`, trusted project
+`.pi/settings.json`, and host overrides. On older hosts without that API this
+settings tier has no opinion. Edit settings then `/reload` or start a new session.
+Object properties merge, but a supplied `optIn` array **replaces** its inherited array:
+`optIn: []` clears inherited opt-ins; omitted `optIn` inherits it.
+
+Resolution, first applicable denial then permission:
+1. Hard environment/configuration denial.
+2. Explicit CLI exclusion (negative wins a matching positive).
+3. Project `false` or invalid/unreadable `.pi/tools.json`.
+4. Existing preset restriction (specialist exposure; execution checks in all sessions).
+5. Existing interactive approval requirement.
+6. Explicit CLI/specialist pin, within the host's allowed set.
+7. Project `true`, outside delegated children.
+8. Effective `researchTools.optIn`, outside delegated children.
+9. Existing capability default; default-off tools otherwise stay hidden.
+
+Opt-ins grant permission, not declarations: with a native loader tools remain
+on demand; the existing direct fallback applies without a loader, preset or
+restored loadout. Children ignore project/settings grants, but retain explicit
+pins and obey denials. Missing keys mean no opinion, not an allowlist.
+
+Malformed `researchTools` blocks (null, arrays or non-objects) are ignored.
+Non-array lists are ignored separately; non-string/blank entries are skipped,
+duplicates deduplicated and unknown keys/names ignored. Names are not trimmed or
+normalized.
+Invalid settings-file JSON follows Pi's scope-load error behavior. No files are
+repaired or written by inspection. Permission is not proof of backend health.
+
+Settings never replace server configuration or bypass capability,
+`CRAWL4AI_INTERACTION_ENABLED`, or interactive approval gates.
+
+With interaction disabled, the tool stays registered but hidden so strict
+agent allowlists still load. The global `web-researcher` can interact directly
+in the background when enabled. Other sessions require interactive confirmation.
 Use `/reload` after config changes and inspect `/tools explain crawl_interact`.
 After updating Pi or installed extension code, fully restart Pi to avoid stale
 core/dependency exports.
@@ -210,7 +258,7 @@ For repeated cards, call `crawl` with:
 }
 ```
 
-`crawl_interact` is registered when interaction is enabled. For example:
+The following `crawl_interact` request expands a list and extracts the results.
 
 ```json
 {
@@ -373,7 +421,7 @@ The baseline PDF refusal (`unsupported_document`) means the configured document 
 
 | Symptom | Check / correction |
 | --- | --- |
-| `crawl_interact` is absent from `/tools` | Confirm the extension loaded and the selected config enables `capabilities.interaction`. Adding only a tool/preset entry cannot register it. Reload after changing config. |
+| `crawl_interact` is absent from `/tools` | Confirm the extension loaded and the selected config enables `capabilities.interaction`. A tool or preset entry alone cannot enable it. Reload after changing config. |
 | Tool is listed but inactive | Enable it in `/tools` or add it to the selected preset and reselect that preset. Existing session selections survive reload. |
 | `/execute_js` returns disabled/403 | Enable the server's `CRAWL4AI_EXECUTE_JS_ENABLED`; client flags and server permission are separate. |
 | `/acquire` or `/execute_js` returns 404/unsupported | Deploy the compatible operator image, or disable the corresponding client capability for a legacy service. |
@@ -424,4 +472,4 @@ instead of parsing `mode=full` text as JSON. Legacy manifests can lack evidence
 identities; missing identities are never invented. Page bodies continue through
 the existing immutable progressive reader.
 
-Keep crawl and crawl_read discoverable together. Only saved results advertise a manifest follow-up. Gate crawl_interact on the capability and interactive consent, including nested calls.
+Keep crawl and crawl_read discoverable together. Only saved results advertise a manifest follow-up.
