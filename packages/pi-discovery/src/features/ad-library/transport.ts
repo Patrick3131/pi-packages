@@ -30,6 +30,36 @@ const codes = new Set([
     "timeout",
   ].map((c) => "ad_library_" + c),
 ]);
+type Validation = { reason: string; field?: string; latest?: string };
+
+function readValidation(value: unknown): Validation | undefined {
+  if (!record(value)) return;
+  const { field, reason, latest } = value;
+  if (reason === "before_today_utc" && field === "end_date" &&
+      typeof latest === "string" && /^\d{4}-\d{2}-\d{2}$/.test(latest) &&
+      Number.isFinite(Date.parse(latest)) &&
+      new Date(latest).toISOString().slice(0, 10) === latest)
+    return { field, reason, latest };
+  if (reason === "date_window" && field === "end_date") return { field, reason };
+  if (!["invalid_value", "required", "unexpected_field", "invalid_json"].includes(reason)) return;
+  const fields = ["keyword", "country", "date_option", "start_date", "end_date", "max_ads",
+    "include_details", "include_transparency", "sort", "cursor", "page_id", "ad_id",
+    "linkedin_url", "domain", "timeout_ms"];
+  return fields.includes(field) ? { reason, field } : { reason };
+}
+
+function validationMessage(issue: Validation) {
+  if (issue.reason === "before_today_utc")
+    return `LinkedIn end_date must be before today (UTC). Use ${issue.latest} or earlier.`;
+  if (issue.reason === "date_window")
+    return "Use ordered LinkedIn dates spanning at most 364 days inclusive.";
+  if (issue.reason === "unexpected_field") return "Remove unsupported fields.";
+  if (issue.reason === "invalid_json") return "Check the JSON syntax.";
+  if (issue.field) return issue.reason === "required"
+    ? `Missing required field ${issue.field}.` : `Invalid value for ${issue.field}.`;
+  return "Check the required fields and their formats.";
+}
+
 export class AdLibraryClientError extends Error {
   constructor(
     public code: string,
@@ -45,8 +75,12 @@ export class AdLibraryClientError extends Error {
     public attempts?: number,
     public upstreamStatusCounts?: Record<string, number>,
     public retrySameCursor = false,
+    public validation?: Validation,
   ) {
-    super(`Ad library request failed (${code}).`);
+    const detail = validation ? " " + validationMessage(validation) : "";
+    const reference = requestId && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(requestId)
+      ? ` Request: ${requestId}.` : "";
+    super(`Ad library request failed (${code}).${detail}${reference}`);
     this.name = "AdLibraryClientError";
   }
 }
@@ -176,6 +210,7 @@ export async function postAdLibrary(
           ? e.upstream_status_counts
           : undefined,
         e.retry_same_cursor === true && e.stage === "pagination",
+        known === "invalid_request" ? readValidation(e.validation) : undefined,
       );
     }
     return data;

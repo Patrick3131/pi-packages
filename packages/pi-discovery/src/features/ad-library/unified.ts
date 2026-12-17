@@ -95,7 +95,7 @@ const parameters = Type.Object(
     end_date: Type.Optional({
       ...fields.end_date,
       description:
-        "LinkedIn custom range. Last day, before today; at most 364 days inclusive.",
+        "LinkedIn custom range. Last day, before today (UTC); at most 364 days inclusive.",
     }),
     sort: Type.Optional({
       ...fields.sort,
@@ -256,6 +256,9 @@ export function inputCorrection(p: AdLibrarySearchParams): string | undefined {
     const dates = [p.start_date, p.end_date].map(
       (value) => new Date(value + "T00:00:00Z"),
     );
+    const latest = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    if (p.end_date > latest)
+      return `LinkedIn end_date must be before today (UTC). Use ${latest} or earlier.`;
     if (
       dates.some(
         (d, i) =>
@@ -263,9 +266,8 @@ export function inputCorrection(p: AdLibrarySearchParams): string | undefined {
           d.toISOString().slice(0, 10) !== [p.start_date, p.end_date][i],
       ) ||
       p.start_date > p.end_date ||
-      p.end_date >= new Date().toISOString().slice(0, 10) ||
       dates[1].getTime() - dates[0].getTime() > 363 * 86400000
     )
-      return "Use valid, ordered dates ending before today and spanning at most 364 days inclusive.";
+      return "Use valid, ordered dates spanning at most 364 days inclusive.";
   }
 }

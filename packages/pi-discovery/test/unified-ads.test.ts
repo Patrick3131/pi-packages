@@ -298,3 +298,21 @@ test("exact ID dispatch and manual continuation recovery", async (t) => {
     "/v1/ad-library/linkedin/search",
   ]);
 });
+
+test("LinkedIn corrections use UTC and sanitize Discovery validation errors", async (t) => {
+  const request_id = "250bc38a-8a23-4ce3-b29f-474e1a204c4a";
+  const validation = { field: "end_date", reason: "before_today_utc", latest: "2026-12-16" };
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ error: { code: "invalid_request", request_id, message: "private",
+      validation: { ...validation, raw: "private" } } }, { status: 400 }));
+  const args = { platform: "linkedin", keyword: "test" } as const;
+  const correction = await call({ ...args, date_option: "custom-date-range",
+    start_date: "2026-10-19", end_date: "2099-12-18" });
+  assert.match(correction.text, /UTC.*\d{4}-\d{2}-\d{2}/);
+  assert.equal(fetch.mock.callCount(), 0);
+  const result = await call(args);
+  assert.match(result.text, /end_date.*UTC.*2026-12-16/);
+  assert.equal(result.text.split(request_id).length, 2);
+  assert.ok(!JSON.stringify(result).includes("private"));
+  assert.deepEqual((result.data as any).error.validation, validation);
+});

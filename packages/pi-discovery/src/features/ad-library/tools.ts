@@ -173,7 +173,7 @@ async function executeAdLibrarySearch(
       text += formatAttempts(e.attempts, e.upstreamStatusCounts);
       if (e.resolvedPageId) text += ` Advertiser page ID: ${e.resolvedPageId}.`;
       if (e.stage) text += ` Stage: ${e.stage}.`;
-      if (e.requestId) text += ` Request: ${e.requestId}.`;
+      if (e.requestId && !text.includes(e.requestId)) text += ` Request: ${e.requestId}.`;
     }
     const error = Object.fromEntries(
       Object.entries({
@@ -185,6 +185,7 @@ async function executeAdLibrarySearch(
         candidates: e.candidates,
         retry_with: e.retryWith,
         reason: e.reason,
+        validation: e.validation,
         attempts: e.attempts,
         upstream_status_counts: e.upstreamStatusCounts,
         stage: e.stage,

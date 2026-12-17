@@ -136,3 +136,5 @@ both research policies byte-identical. Hard configuration denial stays first. Se
 schemas or grant children tools. Host arrays replace, not concatenate; document
 `[]` clearing and malformed-list typo risks. Environment defaults, project
 `/tools enable`, and settings opt-in are alternatives, never ways around denials.
+
+Keep LinkedIn custom date corrections in UTC. Only format allowlisted Discovery validation metadata.

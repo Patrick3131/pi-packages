@@ -29,3 +29,5 @@ dependency for HTML parsing. The client includes Reddit search and threads,
 YouTube channel and video lookups, transcripts and matching tool definitions.
 Use `adLibrarySearchDefinition` for single-request adapters and
 `adLibraryDefinition` for adapters that also implement batch receipts.
+
+Ad Library errors expose safe validation metadata via AdLibraryClientError.validation. LinkedIn custom end dates must precede today in UTC. For before_today_utc, validation.latest gives the latest permitted YYYY-MM-DD.
