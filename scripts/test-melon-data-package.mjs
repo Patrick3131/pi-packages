@@ -123,7 +123,7 @@ assert.match(result.text, /example\\.org/);
   execFileSync("npm", ["install", "--omit=dev", "--legacy-peer-deps", "--no-audit", "--no-fund"],
     { cwd: checkout, stdio: "inherit" });
   assert.ok(!existsSync(join(checkout, "packages/melon-data/dist")));
-  execFileSync(process.execPath, ["packed-host.mjs", checkout], { cwd: app, stdio: "inherit" });
+  execFileSync(process.execPath, ["packed-host.mjs", checkout], { cwd: app, stdio: "inherit", env: {...process.env, HOME:app, PI_CODING_AGENT_DIR:app} });
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

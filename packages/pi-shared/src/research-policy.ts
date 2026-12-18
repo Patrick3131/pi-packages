@@ -1,5 +1,4 @@
-// Kept identical in the two independently installable research extensions.
-// A cross-package test checks parity. No dependency on the toolkit runtime.
+// Pi discovery and crawl share one native exposure policy.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type {
