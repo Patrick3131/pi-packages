@@ -39,6 +39,7 @@ async function researchContract(client) {
   assert.deepEqual(requests[2][1], { post_id: "abc", max_comments: 0 });
   const signal = AbortSignal.abort();
   await assert.rejects(client.executeYoutubeTranscript({ video_id }, { env, fetch, signal }), { name: "AbortError" });
+  await assert.rejects(client.fetchReddit({ action: "search", query: "fixture" }, signal, { env, fetchImpl: fetch }), { name: "AbortError" });
   assert.equal(requests.length, 3);
   return { requests, transcript };
 }

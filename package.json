@@ -90,8 +90,7 @@
     "packages/melon-data/tsconfig.json",
     "packages/melon-data/tsup.config.ts",
     "!**/*.test.ts",
-    "!**/test-utils.ts",
-    "packages/pi-shared/src/**"
+    "!**/test-utils.ts"
   ],
   "repository": {
     "type": "git",

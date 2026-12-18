@@ -64,6 +64,10 @@ export function registerAdLibrary(pi: ExtensionAPI): void {
   registerBatchRecovery(pi);
   pi.registerTool({
     ...adLibraryDefinition,
+    promptGuidelines: [
+      "After submitting items, read the returned receipt. If submission is unconfirmed, Pi checks the original submission again on the next turn. Starting a new batch can repeat searches.",
+      ...adLibraryDefinition.promptGuidelines,
+    ],
     defaultActive: isAdLibraryEnabledByEnv(),
     execute: (id, params, signal, _update, ctx) =>
       executeAdLibrary(

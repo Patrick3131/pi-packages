@@ -368,7 +368,7 @@ Retention runs after saves on completed owned sessions only and protects the jus
 
 ## Optional agents
 
-With **pi-subagents** installed, the root Git and standalone manifests expose:
+With **pi-subagents** installed, the root Pi manifest exposes:
 
 | Agent | Role |
 | --- | --- |

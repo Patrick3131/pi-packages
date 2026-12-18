@@ -217,6 +217,7 @@ export async function fetchReddit(
     fetchImpl?: typeof fetch;
   } = {},
 ) {
+  signal?.throwIfAborted();
   const failure = (
     code: string,
     status?: number,
