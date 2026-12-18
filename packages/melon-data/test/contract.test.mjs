@@ -49,3 +49,21 @@ test("source and built SDK preserve requests, paging, evidence and cancellation"
   assert.deepEqual(Object.keys(built).sort(), Object.keys(sdk).sort());
   assert.deepEqual(await researchContract(built), await researchContract(sdk));
 });
+
+test("scan follow-ups and ad coverage agree in source and build", async () => {
+  for (const client of [sdk, await import("../dist/melon-data.mjs")]) {
+    for (const pending_posts of [undefined, null, 0, 2]) {
+      const result = { scan_id: "scan", pending_posts };
+      assert.equal(client.socialScanContinuation(result), pending_posts === 0 ? undefined : "scan");
+    }
+    assert.equal(client.socialScanContinuation({}), undefined);
+    const response = { complete: false, partial: true, next_cursor: "old" };
+    const repeated = { request: { cursor: "old" }, response };
+    assert.match(client.adSearchProgress(repeated).note, /Partial coverage.*Stop this sweep/);
+    const restart = { response, resolved_page_request: { page_id: "123" } };
+    assert.match(client.adSearchProgress(restart).note, /page_id.*123/);
+    assert.equal(client.adSearchProgress(restart).next, undefined);
+    assert.equal(client.adSearchProgress({ response, next_request: { cursor: "new" } }).next, "new");
+    assert.equal(client.adSearchProgress({ response: { complete: true } }).note, undefined);
+  }
+});

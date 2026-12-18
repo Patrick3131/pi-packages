@@ -96,6 +96,23 @@ export async function searchAds(
   };
 }
 
+/** Only a cursor advances the current search. A resolved page starts a new one. */
+export function adSearchProgress(result: AdSearchResult) {
+  const { response, request, next_request, resolved_page_request } = result;
+  const next = next_request?.cursor;
+  if ("ad" in response) return { next, note: undefined };
+  const notes: string[] = [];
+  if (response.partial || response.complete === false) notes.push("Partial coverage.");
+  if (resolved_page_request) {
+    notes.push("Start a new search using the resolved page_id: " + JSON.stringify(resolved_page_request));
+  } else if (!next && !response.complete && request?.cursor && response.next_cursor === request.cursor) {
+    notes.push("The same continuation is still unconfirmed. Stop this sweep.");
+  } else if (!next && response.complete === false) {
+    notes.push("Incomplete sample. No continuation token is available.");
+  }
+  return { next, note: notes.join(" ") || undefined };
+}
+
 export function formatAdSearch(result: AdSearchResult): string {
   const { response, request, next_request: next } = result;
   if ("ad" in response) {
@@ -124,15 +141,10 @@ export function formatAdSearch(result: AdSearchResult): string {
       : response.provider === "linkedin_ad_library"
         ? formatLinkedInAds(response, false, request)
         : formatGoogleAds(response, false, request);
+  const { note } = adSearchProgress(result);
   let text = formatted.text;
+  if (note) text += "\n" + note;
   if (next) text += "\nNext request: " + JSON.stringify(next);
-  else if (!response.complete && request?.cursor && response.next_cursor === request.cursor)
-    text += "\nThe same continuation is still unconfirmed. Stop this sweep.";
-  else if (response.complete === false)
-    text +=
-      request?.platform === "meta" && request.domain
-        ? "\nFor more ads, start a new search using the resolved page_id."
-        : "\nIncomplete sample. No continuation token is available.";
   return text;
 }
 

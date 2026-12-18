@@ -98,6 +98,7 @@ export {
   getSocialPost,
 } from "./social/client.js";
 export {
+  socialScanContinuation,
   formatSocialProfile,
   formatSocialProfilePosts,
   formatSocialScan,
@@ -203,7 +204,7 @@ export {
   type AdLibrarySearchParams,
 } from "./ad-library/unified.js";
 
-export { searchAds, formatAdSearch, adSearchFailure, type AdSearchResult } from "./ad-library/search.js";
+export { searchAds, adSearchProgress, formatAdSearch, adSearchFailure, type AdSearchResult } from "./ad-library/search.js";
 
 export * from "./youtube/operations.js";
 

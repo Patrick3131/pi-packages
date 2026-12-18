@@ -509,3 +509,15 @@ test("collapsed TUI renders one summary line and expanded uses the text content"
   assert.ok(expanded.length > 1);
   assert.match(expanded.join("\n"), /Profile @lovelaurieb/);
 });
+
+test("Pi offers a scan follow-up until the pending count is explicitly zero", async t => {
+  const scan_id = "e2c9b520-ad3f-4d4f-9c21-33f6fb31eb7d";
+  const tool = social(register({ DISCOVERY_SOCIAL_ENABLED: "1" }), "social_profile_posts");
+  let pending_posts: number | null | undefined;
+  t.mock.method(globalThis, "fetch", async () => Response.json({ ...sampleResponse, scan_id, pending_posts }));
+  for (pending_posts of [undefined, null, 0, 2]) {
+    const result = await tool.execute("call", { username: "tester" });
+    assert.equal(result.isError, false);
+    assert.equal(text(result).includes(scan_id), pending_posts !== 0);
+  }
+});

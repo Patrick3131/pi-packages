@@ -8,6 +8,11 @@ import type {
   SocialScanResponse,
 } from "./types.js";
 
+/** Older scans may have a handle before a count is available. */
+export function socialScanContinuation(result: Pick<SocialProfilePostsResponse, "scan_id" | "pending_posts">) {
+  return result.pending_posts === 0 ? undefined : result.scan_id ?? undefined;
+}
+
 /** Model-visible text stays bounded; structured output keeps every record. */
 const TEXT_CAP = 12000;
 const LABEL_RESERVE = 220;
@@ -209,7 +214,7 @@ export function formatSocialProfilePosts(result: SocialProfilePostsResponse): {
   const status: string[] = [
     "Order is upstream encounter order; pinned posts may lead. This is not a latest-chronological feed.",
   ];
-  if (result.scan_id && result.pending_posts !== 0)
+  if (socialScanContinuation(result))
     status.unshift(`Scan ${result.scan_id} · ${result.pending_posts ?? "unknown"} pending. Pass scan_id to read the stored results.`);
   if (result.truncation.length)
     status.push(`Truncation: ${result.truncation.join(", ")}`);
