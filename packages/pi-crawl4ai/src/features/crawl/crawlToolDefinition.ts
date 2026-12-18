@@ -5,7 +5,7 @@ export const crawlToolDefinition = {
 
     name: "crawl",
     label: "Crawl Website",
-    description: "Fetch known source URLs as browser-rendered HTML or Markdown. For discovery use web_answer or an available web search tool. Search engine result pages are unsupported. Recursive crawl supported. Saves complete pages by default.",
+    description: "Fetch a known URL or scrape website content as browser-rendered HTML or Markdown. For discovery use web_answer or an available web search tool. Search engine result pages are unsupported. Recursive crawl supported. Saves complete pages by default.",
     namespace: { name: "crawl", instructions: "Use exact saved paths with crawl_read." },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     promptSnippet: "Crawl known URLs; complete files, manifest/index and exact paths by default—then use crawl_read.",
