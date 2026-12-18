@@ -8,6 +8,8 @@ canonical_for: pi-discovery package conventions
 
 # pi-discovery — AGENTS.md
 
+Shared research code lives in [Melon Data](../melon-data/src). Keep only Pi registration, host permissions, sessions and rendering in this adapter. Both Pi adapters use [one exposure policy](../pi-shared/src/research-policy.ts).
+
 ## Purpose
 
 Search, server-owned Luna research, Ad Library, Instagram/TikTok metadata, YouTube and Amazon tools.

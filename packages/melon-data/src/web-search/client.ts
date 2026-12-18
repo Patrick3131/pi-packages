@@ -247,3 +247,34 @@ export async function searchSearxng(
   };
   return { text: buildResponseText(query, results), details };
 }
+
+/** Translate the public tool schema once, keeping full evidence outside the preview. */
+export async function executeWebSearch(
+  params: import("typebox").Static<typeof import("./definitions.js").searxngToolDefinition.parameters>,
+  options: Parameters<typeof searchSearxng>[1] = {},
+) {
+  options.signal?.throwIfAborted();
+  try {
+    const { text, details } = await searchSearxng({
+    query: params.query,
+    maxResults: params.max_results,
+    engines: params.engines,
+    categories: params.categories,
+    language: params.language,
+    timeRange: params.time_range,
+    page: params.page,
+  }, options);
+    const { query, count, page, results } = details;
+    return {
+      isError: false, details, structuredContent: { query, count, page, results },
+      text: text.length > 24000 ? text.slice(0, 23960) + "\n[Preview shortened]" : text,
+    };
+  } catch {
+    options.signal?.throwIfAborted();
+    const details = { error: { code: "search_failed" } };
+    return {
+      isError: true, details, structuredContent: details,
+      text: "Search failed. Check the SearXNG endpoint and JSON support.",
+    };
+  }
+}

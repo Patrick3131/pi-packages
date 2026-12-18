@@ -142,3 +142,29 @@ export function formatWebAnswer(
     details: { ...metadata, latencyMs, answerChars: answer.length },
   };
 }
+
+export async function executeWebAnswer(params: WebAnswerParams, options: WebAnswerOptions = {}) {
+  const started = Date.now();
+  const result = formatWebAnswer(await askWeb(params, options), Date.now() - started);
+  const truncated = result.text.length > 24000;
+  return { ...result, truncated, text: truncated ? result.text.slice(0, 23960) + "\n[Preview shortened]" : result.text };
+}
+
+export function webAnswerFailure(error: WebAnswerClientError) {
+  const wait =
+    error.retryAfterMs === undefined
+      ? ""
+      : ` Retry after ${Math.ceil(error.retryAfterMs / 1000)} s.`;
+  const details = {
+    error: {
+      code: error.code,
+      ...(error.status !== undefined && { status: error.status }),
+      ...(error.serverCode && { serverCode: error.serverCode }),
+      ...(error.requestId && { requestId: error.requestId }),
+      ...(error.retryAfterMs !== undefined && {
+        retryAfterMs: error.retryAfterMs,
+      }),
+    },
+  };
+  return { details, text: error.message + wait };
+}

@@ -8,13 +8,15 @@ canonical_for: pi-discovery architecture
 
 # pi-discovery — Context
 
+Shared research code lives in [Melon Data](../melon-data/src). Keep only Pi registration, host permissions, sessions and rendering in this adapter. Both Pi adapters use [one exposure policy](../pi-shared/src/research-policy.ts).
+
 The Pi entry point is `src/index.ts`. It registers tools from
 `src/features/{ad-library,amazon,reddit,social,web-answer,web-search,youtube}/tools.ts`.
 Multi-platform families keep one directory per platform (`ad-library/platforms/`
 holds `meta/`, `linkedin/` and `google/`); the shared dispatch, unified schema
 and transport stay at the ad-library feature root. Each feature owns its
 schemas, clients, validation and formatting where applicable.
-Shared environment configuration lives in `src/config.ts`. External adapters
+Shared environment configuration lives in `../melon-data/src/config.ts`. External adapters
 import reusable Discovery clients and schemas from `@melonlabs/melon-data`.
 
 Live instance: Dokploy `Tools` / `discovery-services`, JSON on
@@ -88,7 +90,7 @@ answers with a typed `social_disabled` error. TikTok profile and post are suppor
 its signed listing can return a typed `social_verification_required` partial sample
 while the server signer gate is incomplete.
 
-`src/features/social/validation.ts` owns request selectors and response parsing. Requests
+`../melon-data/src/social/validation.ts` owns request selectors and response parsing. Requests
 carry exactly one selector and an optional `platform: "instagram" | "tiktok"`
 (default instagram);
 omitted `timeout_ms` values resolve to 30000 (profile/post) or 120000
@@ -127,7 +129,7 @@ posts exactly one `video_id` or validated YouTube URL to
 default-on, enabled by the default unless `DISCOVERY_YOUTUBE_ENABLED=0/false/off/no`
 or a project tool selection turns them off.
 
-`src/features/youtube/validation.ts` mirrors the server selector rules and validates every
+`../melon-data/src/youtube/validation.ts` mirrors the server selector rules and validates every
 success response: canonical watch URLs/thumbnail hosts, video id, language tags,
 nonnegative segment timings, unique available languages and exactly one rendering (segments or
 text, never both). The client posts once with `redirect: error`, uses a
@@ -150,7 +152,7 @@ definitions.
 `amazon_new_releases`, `amazon_search` and `amazon_product` are default-off
 clients for the server-owned Amazon routes; enable with `DISCOVERY_AMAZON_ENABLED=1`
 or a project tool selection. `src/features/amazon/validation.ts` owns request selectors,
-page bounds, canonical ASINs and additive response parsing; `src/features/amazon/client.ts` makes
+page bounds, canonical ASINs and additive response parsing; `../melon-data/src/amazon/client.ts` makes
 exactly one HTTP exchange per call with a configurable timeout floor, no retry,
 redirect refusal and caller-abort precedence. Listings return one provider page
 (pages 1-5) with `rank_position` as page/listing position, not a sales rank;
@@ -162,7 +164,7 @@ reason, Retry-After and per-call usage; 404 is `not_found`, while disabled,
 blocked, upstream and timeout are error envelopes and are never retried.
 `src/features/amazon/format.ts` bounds model text to 12000 characters, preserves the
 policy caveats after truncation, pluralizes counts and renders null signals as
-unknown. Harness-neutral exports live in `src/features/amazon/client.ts` and
+unknown. Harness-neutral exports live in `../melon-data/src/amazon/client.ts` and
 `src/features/amazon/format.ts`; the root Melon Data entry re-exports the clients,
 formatters, error, types and tool definitions. Live acceptance opts in with
 `DISCOVERY_LIVE=1`.

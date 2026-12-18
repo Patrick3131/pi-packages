@@ -21,7 +21,6 @@ Root guidance for the pi-packages monorepo. Contains Pi extensions distributed t
 - `packages/pi-toolkit` - Everyday utilities: `/tools` (picker, compact roster, optional startup listing), `/preset`, `$skill` mentions, inline `$` actions, and `/overview` (separate feature entry points)
 - `packages/pi-recap` - Session recap HTML: user questions with short, expandable answers (`/recap`, `/user-messages`)
 - `packages/pi-discovery` - Search, Luna `web_answer`, Ad Library, social, Reddit research, YouTube and Amazon search/channel/transcript/product tools (YouTube on by default; others opt-in)
-- `paseo-melon/` - Paseo workspace panel for Melon worktrees and previews (installed with `paseo plugin add`)
 - `configs/global` - Sanitized machine restore snapshot, reusable custom agent definitions, native MCP preset/write policy, and subagent worktree setup hook (not a published package)
 - `scripts/pi-sync` - Explicit published-package/shared-config sync to local global Pi and melon-remote's Pi/Paseo service via temporary disabled Dokploy API tasks; verify terminal status and completion logs, never scan/clean workspaces or use SSH/sudo
 - Future extensions added to `packages/`
@@ -135,6 +134,6 @@ Keep extension host peers in the Pi workspace manifests. Declare `typebox` as a 
 
 Release the root toolkit to GitHub Packages with a `v<toolkit-version>` tag and the SDK to npmjs.org with a separate `melon-data-v<sdk-version>` tag. Use the root README for install, registry access and migration instructions.
 
-Run `npm run test:research` and `npm run test:melon-data-package` before tagging. Keep Pi 1.10 host pins aligned and the standalone research policy copies identical. Use the paired evidence in docs/work for ranking and declaration budgets.
+Run `npm run test:research` and `npm run test:melon-data-package` before tagging. Keep Pi 1.10 host pins aligned and maintain Pi authorization in packages/pi-shared/src/research-policy.ts. Keep host dependencies out of the SDK.
 
 With native loaders, saved research settings authorize discovery only. Test stale project, preset and transcript declarations on the real host before releasing changes to exposure.

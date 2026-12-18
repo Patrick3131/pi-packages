@@ -31,3 +31,7 @@ Use `adLibrarySearchDefinition` for single-request adapters and
 `adLibraryDefinition` for adapters that also implement batch receipts.
 
 Ad Library errors expose safe validation metadata via AdLibraryClientError.validation. LinkedIn custom end dates must precede today in UTC. For before_today_utc, validation.latest gives the latest permitted YYYY-MM-DD.
+
+## Shared operations
+
+Pi loads feature sources from this workspace. Node and Eve import the same operations through the published entry. Use executeYoutubeTranscript, executeSocialProfilePosts and executeWebAnswer for the shared request defaults and bounded model output. Raw clients remain available for data processing. Callers supply configuration and cancellation. Hosts own permissions, paths and session persistence.

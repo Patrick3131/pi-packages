@@ -10,7 +10,7 @@ canonical_for: System architecture and package relationships
 
 ## System Overview
 
-pi-packages is a monorepo of Pi extensions distributed through one repository Git package. Extension workspaces register tools and capabilities for the Pi coding agent. The melon-data workspace packages the Node client. The Paseo plugin is installed separately with `paseo plugin add`.
+pi-packages is a monorepo of Pi extensions distributed through one repository Git package. Extension workspaces register tools and capabilities for the Pi coding agent. The melon-data workspace owns the Node client, research schemas, execution and compact formatting. Pi loads those sources directly. Eve uses the published SDK.
 
 ## Architecture
 
@@ -25,7 +25,6 @@ pi-packages/
 │   ├── pi-recap/          # Session recap HTML (/recap, /user-messages)
 │   ├── pi-discovery/      # Search, web_answer, ads, social, YouTube, Amazon, Reddit
 │   └── [future packages]/
-├── paseo-melon/           # Paseo workspace panel for Melon worktrees and previews
 ├── configs/global/        # Restore snapshot, native MCP call policy, worktree hook
 ├── scripts/               # pi-sync deployment, SDK preparation, capability smoke
 ├── package.json           # Workspace root

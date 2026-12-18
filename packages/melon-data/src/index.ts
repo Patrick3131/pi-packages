@@ -204,3 +204,11 @@ export {
 } from "./ad-library/unified.js";
 
 export { searchAds, formatAdSearch, adSearchFailure, type AdSearchResult } from "./ad-library/search.js";
+
+export * from "./youtube/operations.js";
+
+export * from "./amazon/operations.js";
+
+export * from "./social/operations.js";
+export { executeWebAnswer, webAnswerFailure } from "./web-answer/client.js";
+export { executeWebSearch } from "./web-search/client.js";

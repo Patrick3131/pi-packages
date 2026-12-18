@@ -3,8 +3,8 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { isWebAnswerEnabledByEnv } from "../../config.js";
 import {
-  askWeb,
-  formatWebAnswer,
+  executeWebAnswer,
+  webAnswerFailure,
   webActivitySummary,
   WebAnswerClientError,
 } from "../../../../melon-data/src/web-answer/client.js";
@@ -37,46 +37,21 @@ export function registerWebAnswer(pi: ExtensionAPI): void {
     ): Promise<
       import("@earendil-works/pi-coding-agent").AgentToolResult<unknown>
     > {
-      const started = Date.now();
       try {
-        const result = formatWebAnswer(
-          await askWeb(params, { signal }),
-          Date.now() - started,
-        );
-        const text =
-          result.text.length > 24000
-            ? result.text.slice(0, 23960) + "\n[Preview shortened]"
-            : result.text;
+        const { text, truncated, details } = await executeWebAnswer(params, { signal });
         return {
           content: [{ type: "text", text }],
-          details: result.details,
-          structuredContent: {
-            ...result.details,
-            text,
-            truncated: text !== result.text,
-          },
+          details,
+          structuredContent: { ...details, text, truncated },
         };
       } catch (error) {
+        signal?.throwIfAborted();
         if (!(error instanceof WebAnswerClientError)) throw error;
-        const wait =
-          error.retryAfterMs === undefined
-            ? ""
-            : ` Retry after ${Math.ceil(error.retryAfterMs / 1000)} s.`;
-        const details = {
-          error: {
-            code: error.code,
-            ...(error.status !== undefined && { status: error.status }),
-            ...(error.serverCode && { serverCode: error.serverCode }),
-            ...(error.requestId && { requestId: error.requestId }),
-            ...(error.retryAfterMs !== undefined && {
-              retryAfterMs: error.retryAfterMs,
-            }),
-          },
-        };
+        const { details, text } = webAnswerFailure(error);
         return {
           isError: true,
           structuredContent: details,
-          content: [{ type: "text", text: error.message + wait }],
+          content: [{ type: "text", text }],
           details,
         };
       }

@@ -1,5 +1,7 @@
 # pi-discovery
 
+Shared research code lives in [Melon Data](../melon-data/src). Keep only Pi registration, host permissions, sessions and rendering in this adapter. Both Pi adapters use [one exposure policy](../pi-shared/src/research-policy.ts).
+
 Direct SearXNG search (`web_search_searxng`), server-owned Luna research
 (`web_answer`), Meta, LinkedIn and Google Ad Libraries, Instagram/TikTok public metadata, YouTube
 search/channels/transcripts, and Amazon New Releases/search/product detail.

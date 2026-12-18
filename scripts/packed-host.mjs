@@ -7,7 +7,7 @@ import {
   SettingsManager,
 } from "@earendil-works/pi-coding-agent";
 const cwd = process.cwd();
-const root = resolve(cwd, "node_modules/@patrick3131/pi-packages");
+const root = process.argv[2] ?? resolve(cwd, "node_modules/@patrick3131/pi-packages");
 const { pi, peerDependencies } = JSON.parse(readFileSync(resolve(root, "package.json")));
 assert.equal(peerDependencies?.typebox, "*", "Pi supplies TypeBox to extensions");
 const paths = pi.extensions.map((p) => resolve(root, p));
@@ -31,11 +31,13 @@ const loader = new DefaultResourceLoader({
   agentDir: cwd,
   // Loading individual files skips Pi's package manifest diagnostics.
   settingsManager: SettingsManager.inMemory({ packages: [root] }),
-  noSkills: true,
   noPromptTemplates: true,
   noThemes: true,
 });
 await loader.reload();
+const skills = loader.getSkills().skills.map(skill => skill.name);
+for (const name of ["implement-tdd-review-runner", "plan-and-implement-runner", "task-and-plan-routing", "work-note-cleanup"])
+  assert.equal(skills.filter(skill => skill === name).length, 1, name);
 const { extensions, errors, warnings } = loader.getExtensions();
 assert.deepEqual(errors, []);
 assert.deepEqual(warnings, []);

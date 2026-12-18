@@ -1,6 +1,6 @@
 {
   "name": "@patrick3131/pi-packages",
-  "version": "0.7.7",
+  "version": "0.8.0",
   "description": "Monorepo for Pi extensions",
   "workspaces": [
     "packages/*"
@@ -90,7 +90,8 @@
     "packages/melon-data/tsconfig.json",
     "packages/melon-data/tsup.config.ts",
     "!**/*.test.ts",
-    "!**/test-utils.ts"
+    "!**/test-utils.ts",
+    "packages/pi-shared/src/**"
   ],
   "repository": {
     "type": "git",

@@ -24,6 +24,10 @@ try {
   execFileSync("npm", ["run", "build:melon-data"], { cwd: root, stdio: "inherit" });
   const toolkit = pack(root);
   const sdk = pack(join(root, "packages", "melon-data"));
+  for (const archive of [sdk, toolkit]) {
+    const files = execFileSync("tar", ["-tzf", archive], {encoding:"utf8"}).split("\n");
+    assert.deepEqual(files.filter(path => /(?:\.test\.ts$|\/\.env|\/configs\/global\/|\/test-utils\.ts$)/.test(path)), []);
+  }
   // A sibling toolkit install must never satisfy missing SDK dependencies.
   const standalone = join(temp, "standalone");
   mkdirSync(standalone);
@@ -110,6 +114,16 @@ assert.match(result.text, /example\\.org/);
   execFileSync("npm", ["install","--ignore-scripts","--no-audit","--no-fund","@earendil-works/pi-coding-agent@"+host], {cwd:app,stdio:"inherit"});
   copyFileSync(join(root,"scripts/packed-host.mjs"),join(app,"packed-host.mjs"));
   execFileSync(process.execPath, ["packed-host.mjs"], {cwd:app,stdio:"inherit",env:{...process.env,HOME:app,PI_CODING_AGENT_DIR:app}});
+  // A Git install has no prebuilt SDK and no build tools. Use the actual tracked source.
+  const checkout = join(temp, "checkout");
+  mkdirSync(checkout);
+  execFileSync("tar", ["-xf", "-", "-C", checkout], {
+    input: execFileSync("git", ["archive", "HEAD"], { cwd: root, maxBuffer: 32 * 1024 * 1024 }),
+  });
+  execFileSync("npm", ["install", "--omit=dev", "--legacy-peer-deps", "--no-audit", "--no-fund"],
+    { cwd: checkout, stdio: "inherit" });
+  assert.ok(!existsSync(join(checkout, "packages/melon-data/dist")));
+  execFileSync(process.execPath, ["packed-host.mjs", checkout], { cwd: app, stdio: "inherit" });
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

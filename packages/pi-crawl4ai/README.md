@@ -402,6 +402,8 @@ npm run typecheck --workspace=packages/pi-crawl4ai
 npm run build --workspace=packages/pi-crawl4ai
 npm pack --workspace=packages/pi-crawl4ai --dry-run
 # Strict real API tests (endpoint/auth configured externally; no HTTPS fallback):
+
+Shared research code lives in [Melon Data](../melon-data/src). Keep only Pi registration, host permissions, sessions and rendering in this adapter. Both Pi adapters use [one exposure policy](../pi-shared/src/research-policy.ts).
 CRAWL4AI_LIVE=1 npm run test --workspace=packages/pi-crawl4ai -- --runInBand src/features/crawl/liveCrawl.integration.test.ts
 ```
 

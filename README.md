@@ -13,7 +13,6 @@ This repository contains [Pi](https://github.com/earendil-works/pi) extensions a
 | [pi-toolkit](./packages/pi-toolkit)         | Everyday utilities: `/tools` (picker, roster), `/preset`, `$skill` mentions, inline `$` actions, and My Pi HTML `/overview`    | Git package    |
 | [pi-recap](./packages/pi-recap)             | Session recap as user questions with short, expandable answers (`/recap`, `/user-messages`)                                    | Git package    |
 | [pi-discovery](./packages/pi-discovery)     | Search, Luna `web_answer`, Ad Library, Instagram/TikTok metadata, Reddit research, YouTube and Amazon tools                    | Git package    |
-| [paseo-melon](./paseo-melon)                | Paseo workspace panel driving `melon-worktree` and `melon-preview` for Melon task worktrees                                    | Paseo plugin   |
 
 ## Installation
 
@@ -25,8 +24,6 @@ by the root manifest. With pi-subagents installed, `pi.subagents.agents` also ex
 strict `crawl`/`crawl_read` tools, no bash or nested delegation. Discovery does not
 automatically load a foreground child's tool provider; see the
 [child setup guide](./packages/pi-crawl4ai/README.md#optional-agents).
-The Paseo plugin is installed separately with
-`paseo plugin add Patrick3131/pi-packages:paseo-melon`:
 
 ```bash
 pi install git:github.com/Patrick3131/pi-packages
@@ -256,7 +253,6 @@ pi-packages/
 │   ├── pi-recap/          # Session recap HTML (/recap, /user-messages)
 │   ├── pi-discovery/      # Search, web_answer, ads, social, YouTube, Amazon, Reddit
 │   └── [future packages]/
-├── paseo-melon/           # Paseo workspace panel (installed with `paseo plugin add`)
 ├── configs/global/        # Restore snapshot for ~/.pi/agent
 ├── scripts/               # pi-sync deployment, SDK preparation, capability smoke
 ├── package.json           # Workspace root
@@ -287,7 +283,7 @@ Toolkit 0.5.0 replaces `@patrick3131/pi-packages/research` with `@patrick3131/pi
 
 ### Shared research tools
 
-Use [Ad Library search](packages/pi-discovery/src/features/ad-library/search.ts) as the example for a new shared operation. Keep validation, defaults, cancellation, provider requests, structured results and compact text in the feature. Export it through [the shared SDK entry](src/melon-data.ts). Keep Pi receipts, rendering and session handling in the Pi adapter. For ads use `searchAds`, `formatAdSearch` and `adSearchFailure`. For Reddit use `fetchReddit` and `formatReddit`. The Pi adapter uses `researchReddit` for both representations. Test the standalone package and toolkit subpath with `npm run test:melon-data-package`.
+Use [Ad Library search](packages/melon-data/src/ad-library/search.ts) as the example for a new shared operation. Keep validation, defaults, cancellation, provider requests, structured results and compact text in the feature. Export it through [the shared SDK entry](packages/melon-data/src/index.ts). Keep Pi receipts, rendering and session handling in the Pi adapter. For ads use `searchAds`, `formatAdSearch` and `adSearchFailure`. For Reddit use `fetchReddit` and `formatReddit`. The Pi adapter uses `researchReddit` for both representations. Test the standalone package and toolkit subpath with `npm run test:melon-data-package`.
 
 ## Versioned npm releases
 

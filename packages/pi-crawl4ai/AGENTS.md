@@ -8,6 +8,8 @@ canonical_for: Package-specific working agreements
 
 # AGENTS.md
 
+Shared research code lives in [Melon Data](../melon-data/src). Keep only Pi registration, host permissions, sessions and rendering in this adapter. Both Pi adapters use [one exposure policy](../pi-shared/src/research-policy.ts).
+
 ## Purpose
 
 This document defines working agreements, conventions, and navigation for the pi-crawl4ai extension.
