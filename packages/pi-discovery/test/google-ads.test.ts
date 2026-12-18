@@ -3,11 +3,11 @@ import test from "node:test";
 import {
   searchGoogleAds,
   formatGoogleAds,
-} from "../src/features/ad-library/platforms/google/client.js";
+} from "../../melon-data/src/ad-library/platforms/google/client.js";
 import type {
   GoogleAdsResult,
   GoogleAdsParams,
-} from "../src/features/ad-library/platforms/google/schema.js";
+} from "../../melon-data/src/ad-library/platforms/google/schema.js";
 import { liveEnabled, resolveAdLibraryConfig } from "../src/config.js";
 
 const result: GoogleAdsResult = {

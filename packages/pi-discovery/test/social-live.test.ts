@@ -5,7 +5,7 @@ import {
   getSocialPost,
   getSocialProfile,
   getSocialProfilePosts,
-} from "../src/features/social/client.js";
+} from "../../melon-data/src/social/client.js";
 
 const username = process.env.DISCOVERY_SOCIAL_LIVE_USERNAME ?? "lovelaurieb";
 

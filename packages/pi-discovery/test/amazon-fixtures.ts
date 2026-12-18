@@ -3,7 +3,7 @@ import type {
   AmazonListingItem,
   AmazonListingResponse,
   AmazonProductResponse,
-} from "../src/features/amazon/types.js";
+} from "../../melon-data/src/amazon/types.js";
 
 export const usage: AmazonDataUsage = {
   decoded_bytes: 241000,

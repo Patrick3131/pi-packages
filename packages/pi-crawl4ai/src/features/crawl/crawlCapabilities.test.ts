@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mergeConfigWithEnv } from "../../config/loader";
 import type { Crawl4AIConfig } from "../../config";
-import { executeCrawl } from "./crawlCore";
-import { executeCrawlInteract, CrawlInteractionError } from "./crawlCapabilities";
+import { executeCrawl } from "../../../../melon-data/src/crawl/crawlCore.js";
+import { executeCrawlInteract, CrawlInteractionError } from "../../../../melon-data/src/crawl/crawlCapabilities.js";
 import { mockFetch, restoreFetch, resetEnv } from "../../test-utils";
 
 let cwd: string;

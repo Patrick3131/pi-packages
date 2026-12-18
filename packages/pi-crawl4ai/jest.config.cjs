@@ -2,7 +2,7 @@
 module.exports = {
   displayName: 'pi-crawl4ai',
   testEnvironment: 'node',
-  roots: ['<rootDir>/src'],
+  roots: ['<rootDir>/src', '<rootDir>/../melon-data/test/crawl'],
   testMatch: ['**/*.test.ts'],
   moduleFileExtensions: ['ts', 'js', 'mjs', 'json'],
   transformIgnorePatterns: ['/node_modules/(?!typebox/)'],

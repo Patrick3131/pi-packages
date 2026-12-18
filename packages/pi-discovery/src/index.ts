@@ -1,4 +1,4 @@
-import { researchRegistry } from "./research-policy.js";
+import { researchRegistry } from "../../pi-shared/src/research-policy.js";
 import { researchDisabled } from "./config.js";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { registerAdLibrary } from "./features/ad-library/tools.js";

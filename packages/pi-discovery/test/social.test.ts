@@ -6,12 +6,12 @@ import {
   getSocialProfilePosts,
   getSocialScan,
   SocialClientError,
-} from "../src/features/social/client.js";
+} from "../../melon-data/src/social/client.js";
 import {
   socialPostRequest,
   socialProfilePostsRequest,
   socialProfileRequest,
-} from "../src/features/social/validation.js";
+} from "../../melon-data/src/social/validation.js";
 import {
   profileResponse,
   postResponse,

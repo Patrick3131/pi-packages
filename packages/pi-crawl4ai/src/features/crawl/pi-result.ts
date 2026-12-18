@@ -1,8 +1,8 @@
 import { Type } from "typebox";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { executeCrawl } from "./crawlCore";
-import { CrawlEvidenceSchema } from "./evidence";
-import { capToolText } from "./presentation";
+import type { executeCrawl } from "../../../../melon-data/src/crawl/crawlCore.js";
+import { CrawlEvidenceSchema } from "../../../../melon-data/src/crawl/evidence.js";
+import { capToolText } from "../../../../melon-data/src/crawl/presentation.js";
 
 export const acquisitionSchema = Type.Object({
   evidence: CrawlEvidenceSchema,

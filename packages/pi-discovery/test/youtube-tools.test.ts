@@ -10,7 +10,7 @@ import {
 import {
   formatYoutubeChannel,
   formatYoutubeVideo,
-} from "../src/features/youtube/format.js";
+} from "../../melon-data/src/youtube/format.js";
 import {
   channelResponse,
   recordingFetch,

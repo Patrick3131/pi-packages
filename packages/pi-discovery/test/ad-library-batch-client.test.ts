@@ -18,7 +18,7 @@ import {
   submitAdLibraryBatch,
   type BatchClientOptions,
 } from "../src/features/ad-library/batch-client.js";
-import { AdLibraryClientError } from "../src/features/ad-library/transport.js";
+import { AdLibraryClientError } from "../../melon-data/src/ad-library/transport.js";
 
 const start = Date.parse("2026-12-01T10:00:00Z");
 const ack = {

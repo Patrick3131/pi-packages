@@ -2,8 +2,8 @@ import type {
   AgentToolResult,
   ExtensionAPI,
 } from "@earendil-works/pi-coding-agent";
-import { redditDefinition, researchReddit } from "./client.js";
-export { redditParameters } from "./client.js";
+import { redditDefinition, researchReddit } from "../../../../melon-data/src/reddit/client.js";
+export { redditParameters } from "../../../../melon-data/src/reddit/client.js";
 
 export function registerReddit(pi: ExtensionAPI): void {
   pi.registerTool({

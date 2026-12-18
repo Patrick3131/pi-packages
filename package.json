@@ -15,7 +15,7 @@
     "test:coverage": "jest --coverage",
     "clean": "npm run clean --workspaces --if-present && rm -rf node_modules coverage",
     "typecheck:configs": "tsc --noEmit --strict --skipLibCheck --module nodenext --target ES2022 configs/global/mcp-policy.ts",
-    "build:melon-data": "tsup --config tsup.melon-data.config.ts",
+    "build:melon-data": "npm run build --workspace=@melonlabs/melon-data",
     "prepare": "node scripts/prepare-melon-data.mjs",
     "prepack": "npm run build:melon-data",
     "smoke:crawl": "node scripts/crawl-capability-smoke.mjs"
@@ -47,7 +47,10 @@
     "@types/node": "^24.19.5"
   },
   "peerDependencies": {
-    "typebox": "*"
+    "typebox": "*",
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
+    "@earendil-works/pi-ai": "*"
   },
   "devDependencies": {
     "@earendil-works/pi-ai": "1.10.0",
@@ -68,14 +71,13 @@
   },
   "exports": {
     "./melon-data": {
-      "types": "./packages/melon-data/dist/melon-data.d.mts",
+      "types": "./packages/melon-data/dist/melon-data.d.ts",
       "import": "./packages/melon-data/dist/melon-data.mjs"
     }
   },
   "files": [
     "packages/melon-data/dist",
     "packages/melon-data/LICENSE",
-    "src",
     "packages/*/src/**",
     "packages/*/skills/**",
     "packages/*/agents/**",
@@ -85,8 +87,10 @@
     "packages/pi-work/scaffold/**",
     "scripts/prepare-melon-data.mjs",
     "scripts/crawl-capability-smoke.mjs",
-    "tsconfig.melon-data.json",
-    "tsup.melon-data.config.ts"
+    "packages/melon-data/tsconfig.json",
+    "packages/melon-data/tsup.config.ts",
+    "!**/*.test.ts",
+    "!**/test-utils.ts"
   ],
   "repository": {
     "type": "git",

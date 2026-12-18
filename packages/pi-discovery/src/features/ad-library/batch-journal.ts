@@ -11,12 +11,12 @@ import {
 } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import type { BatchItem } from "./batch-input.js";
+import type { BatchItem } from "../../../../melon-data/src/ad-library/batch-input.js";
 import {
   isBatchAcknowledgement,
   type BatchAcknowledgement,
-} from "./batch-receipt.js";
-import { AdLibraryClientError } from "./transport.js";
+} from "../../../../melon-data/src/ad-library/batch-receipt.js";
+import { AdLibraryClientError } from "../../../../melon-data/src/ad-library/transport.js";
 
 const retentionMs = 20 * 60_000;
 const digest = (value: string) =>

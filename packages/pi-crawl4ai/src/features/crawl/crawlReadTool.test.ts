@@ -12,12 +12,12 @@ jest.mock("@earendil-works/pi-coding-agent", () => {
 }, { virtual: true });
 
 import { Value } from "typebox/value";
-import { ReadEvidenceSchema } from "./evidence";
+import { ReadEvidenceSchema } from "../../../../melon-data/src/crawl/evidence.js";
 import { mkdirSync, writeFileSync, rmSync, existsSync, symlinkSync, readFileSync, renameSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { loadConfig } from "../../config";
 import { registerCrawlReadTool, executeCrawlRead } from "./crawlReadTool";
-import { saveCrawlResultsDetailed, createCrawlSession, writeCrawlArtifact, urlToFilePath } from "./saveOutput";
+import { saveCrawlResultsDetailed, createCrawlSession, writeCrawlArtifact, urlToFilePath } from "../../../../melon-data/src/crawl/saveOutput.js";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 const TEST_DIR = "./__test_crawl_read__";
@@ -379,7 +379,7 @@ describe("bounded manifest metadata", () => {
 });
 
 it("extracts retained HTML without refetching and preserves acquired siblings on failure", async () => {
-  const { pageEvidence, evidenceView } = await import("./evidence");
+  const { pageEvidence, evidenceView } = await import("../../../../melon-data/src/crawl/evidence.js");
   const directory = require("node:fs").mkdtempSync(require("node:path").join(require("node:os").tmpdir(), "crawl-article-"));
   const url = "https://agency.example.com/article";
   const other = "https://agency.example.com/social";

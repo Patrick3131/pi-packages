@@ -4,18 +4,18 @@ import {
   formatSocialPost,
   formatSocialProfile,
   formatSocialProfilePosts,
-} from "../src/features/social/format.js";
+} from "../../melon-data/src/social/format.js";
 import {
   getSocialPost,
   getSocialProfile,
   getSocialProfilePosts,
   SocialClientError,
-} from "../src/features/social/client.js";
+} from "../../melon-data/src/social/client.js";
 import {
   socialPostRequest,
   socialProfilePostsRequest,
   socialProfileRequest,
-} from "../src/features/social/validation.js";
+} from "../../melon-data/src/social/validation.js";
 import {
   executeSocialPost,
   executeSocialProfile,

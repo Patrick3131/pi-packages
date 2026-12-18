@@ -4,7 +4,7 @@ import {
   askWeb,
   WebAnswerClientError,
   formatWebAnswer,
-} from "../src/features/web-answer/client.js";
+} from "../../melon-data/src/web-answer/client.js";
 import { resolveDiscoveryConfig } from "../src/config.js";
 
 const payload = () => ({

@@ -7,7 +7,7 @@ import {
   getYoutubeVideo,
   searchYoutube,
   YoutubeClientError,
-} from "../src/features/youtube/client.js";
+} from "../../melon-data/src/youtube/client.js";
 import {
   parseYoutubeSearchResponse,
   parseYoutubeChannelResponse,
@@ -18,11 +18,11 @@ import {
   youtubeVideoRequest,
   parseYoutubeVideoResponse,
   transcriptRequestChars,
-} from "../src/features/youtube/validation.js";
+} from "../../melon-data/src/youtube/validation.js";
 import {
   formatYoutubeSearch,
   formatYoutubeTranscript,
-} from "../src/features/youtube/format.js";
+} from "../../melon-data/src/youtube/format.js";
 import { youtubeTranscriptDefinition } from "../src/features/youtube/tools.js";
 import {
   channelResponse,

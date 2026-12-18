@@ -14,18 +14,20 @@
   },
   "exports": {
     ".": {
-      "types": "./dist/melon-data.d.mts",
+      "types": "./dist/melon-data.d.ts",
       "import": "./dist/melon-data.mjs"
     }
   },
   "files": [
     "dist/melon-data.mjs",
-    "dist/melon-data.d.mts",
+    "dist/melon-data.d.ts",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "prepack": "npm --prefix ../.. run build:melon-data"
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@types/node": "^24.19.5",

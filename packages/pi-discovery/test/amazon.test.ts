@@ -6,18 +6,18 @@ import {
   newAmazonReleases,
   searchAmazon,
   AmazonClientError,
-} from "../src/features/amazon/client.js";
+} from "../../melon-data/src/amazon/client.js";
 import {
   amazonNewReleasesRequest,
   amazonProductRequest,
   amazonSearchRequest,
   parseAmazonListingResponse,
   parseAmazonProductResponse,
-} from "../src/features/amazon/validation.js";
+} from "../../melon-data/src/amazon/validation.js";
 import {
   formatAmazonListing,
   formatAmazonProduct,
-} from "../src/features/amazon/format.js";
+} from "../../melon-data/src/amazon/format.js";
 import {
   cachedNewReleasesResponse,
   newReleasesResponse,

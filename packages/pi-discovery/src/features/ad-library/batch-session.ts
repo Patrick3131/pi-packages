@@ -1,4 +1,4 @@
-import { permitted } from "../../research-policy.js";
+import { permitted } from "../../../../pi-shared/src/research-policy.js";
 import { researchDisabled } from "../../config.js";
 import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
@@ -8,8 +8,8 @@ import {
   recoverAdLibraryBatches,
   type BatchClientOptions,
 } from "./batch-client.js";
-import { isBatchId } from "./batch-receipt.js";
-import { record } from "./transport.js";
+import { isBatchId } from "../../../../melon-data/src/ad-library/batch-receipt.js";
+import { record } from "../../../../melon-data/src/ad-library/transport.js";
 
 const recoveredMessage = "ad-library-receipts";
 

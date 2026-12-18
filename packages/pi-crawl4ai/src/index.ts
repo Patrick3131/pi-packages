@@ -1,4 +1,4 @@
-import { researchRegistry } from "./research-policy";
+import { researchRegistry } from "../../pi-shared/src/research-policy.js";
 /**
  * pi-crawl4ai - Pi extension for web crawling with crawl4ai
  *
@@ -38,19 +38,19 @@ import {
   cleanupCrawlSessions,
   formatCleanupSummary,
   listCrawlSessions,
-} from "./features/crawl/cleanup";
-import { getDefaultOutputDir } from "./features/crawl/saveOutput";
+} from "../../melon-data/src/crawl/cleanup.js";
+import { getDefaultOutputDir } from "../../melon-data/src/crawl/saveOutput.js";
 import { formatCrawlSessionDrillDown, resolveCrawlSession } from "./features/crawl/sessions";
 import { resolve } from "node:path";
-import { createCrawlDeadline, fetchCrawlApi, redactError } from "./features/crawl/http";
-import { extractWithTrafilatura } from "./features/crawl/trafilatura";
+import { createCrawlDeadline, fetchCrawlApi, redactError } from "../../melon-data/src/crawl/http.js";
+import { extractWithTrafilatura } from "../../melon-data/src/crawl/trafilatura.js";
 
 export { loadConfig } from "./config";
 export type { Crawl4AIJsonConfig, ResolvedConfig } from "./config";
 export { registerCrawlTool } from "./features/crawl/crawlTool";
 export { registerCrawlReadTool, executeCrawlRead } from "./features/crawl/crawlReadTool";
-export * from "./features/crawl/types";
-export * from "./features/crawl/outline";
+export * from "../../melon-data/src/crawl/types.js";
+export * from "../../melon-data/src/crawl/outline.js";
 
 /**
  * Extension entry point.
@@ -144,5 +144,5 @@ export default function (pi: ExtensionAPI) {
   });
 }
 
-export { executeCrawlInteract } from "./features/crawl/crawlCapabilities";
-export { crawlInteractToolDefinition } from "./features/crawl/crawlInteractToolDefinition";
+export { executeCrawlInteract } from "../../melon-data/src/crawl/crawlCapabilities.js";
+export { crawlInteractToolDefinition } from "../../melon-data/src/crawl/crawlInteractToolDefinition.js";

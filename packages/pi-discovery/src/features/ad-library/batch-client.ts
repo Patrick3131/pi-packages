@@ -1,16 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { BatchJournal, type JournalEntry } from "./batch-journal.js";
-import { environment, resolveAdLibraryConfig } from "../../config.js";
-import { normalizeBatchItems } from "./batch-input.js";
+import { environment, resolveAdLibraryConfig } from "../../../../melon-data/src/config.js";
+import { normalizeBatchItems } from "../../../../melon-data/src/ad-library/batch-input.js";
 import {
   isBatchId,
   parseBatchAcknowledgement,
   parseBatchReceipt,
   type BatchAcknowledgement,
   type BatchReceipt,
-} from "./batch-receipt.js";
-import { AdLibraryClientError, type AdLibraryOptions } from "./transport.js";
+} from "../../../../melon-data/src/ad-library/batch-receipt.js";
+import { AdLibraryClientError, type AdLibraryOptions } from "../../../../melon-data/src/ad-library/transport.js";
 
 const batches = "/v1/ad-library/batches";
 const statusCodes: Record<number, string> = {

@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext, ExtensionToolContext, ToolDefinition } from "@earendil-works/pi-coding-agent";
-import { readResearchToolSettings, researchRegistry } from "../src/research-policy.js";
+import { readResearchToolSettings, researchRegistry } from "../../pi-shared/src/research-policy.js";
 
 test("readResearchToolSettings ignores malformed values without normalizing exact names", () => {
   for (const value of [undefined, null, [], "bad", 1, {}, { optIn: true }]) {

@@ -1,5 +1,5 @@
 import { loadConfig as loadResolvedConfig } from "./loader";
-import type { Crawl4AIConfig } from "./types";
+import type { Crawl4AIConfig } from "../../../melon-data/src/crawl/config.js";
 
 export function loadRuntimeConfig(options?: {
   cwd?: string;

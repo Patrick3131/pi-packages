@@ -4,13 +4,13 @@ import type {
 } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { isAdLibraryEnabledByEnv } from "../../config.js";
-import { AdLibraryClientError } from "./transport.js";
-import { searchAds, formatAdSearch, adSearchFailure } from "./search.js";
-import type { AdLibrarySearchParams } from "./unified.js";
+import { AdLibraryClientError } from "../../../../melon-data/src/ad-library/transport.js";
+import { searchAds, formatAdSearch, adSearchFailure } from "../../../../melon-data/src/ad-library/search.js";
+import type { AdLibrarySearchParams } from "../../../../melon-data/src/ad-library/unified.js";
 import {
   adLibraryDefinition,
   type AdLibraryToolParams,
-} from "./definitions.js";
+} from "../../../../melon-data/src/ad-library/definitions.js";
 import { executeBatchTool } from "./batch-tool.js";
 import { registerBatchRecovery, submissionOptions } from "./batch-session.js";
 import type { BatchClientOptions } from "./batch-client.js";

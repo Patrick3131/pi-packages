@@ -10,7 +10,7 @@ import {
 import {
   formatSocialProfile,
   formatSocialProfilePosts,
-} from "../src/features/social/format.js";
+} from "../../melon-data/src/social/format.js";
 import {
   completedSample,
   postResponse,

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Check } from "typebox/value";
 import { registerAdLibrary } from "../src/features/ad-library/tools.js";
-import { adLibraryDefinition } from "../src/features/ad-library/definitions.js";
-import type { AdLibrarySearchParams } from "../src/features/ad-library/unified.js";
+import { adLibraryDefinition } from "../../melon-data/src/ad-library/definitions.js";
+import type { AdLibrarySearchParams } from "../../melon-data/src/ad-library/unified.js";
 import type { AgentToolResult } from "@earendil-works/pi-coding-agent";
 
 type Tool = {

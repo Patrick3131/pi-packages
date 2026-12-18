@@ -4,7 +4,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { CrawlSessionInfo } from "./cleanup";
+import type { CrawlSessionInfo } from "../../../../melon-data/src/crawl/cleanup.js";
 import { buildManifestOverview } from "./crawlReadTool";
 
 const MANIFEST_NAME = "crawl-manifest.json";

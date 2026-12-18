@@ -5,13 +5,13 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { mergeConfigWithEnv } from "../../config/loader";
-import type { Crawl4AIConfig } from "../../config";
-import { CrawlValidationError, executeCrawl } from "./crawlCore";
-import { crawlToolDefinition } from "./crawlToolDefinition";
-import { CrawlOperationError } from "./http";
-import type { CrawlToolParams } from "./types";
-import { mockFetch, resetEnv, restoreFetch } from "../../test-utils";
+import { mergeConfigWithEnv } from "../../config/loader.js";
+import type { Crawl4AIConfig } from "../../config.js";
+import { CrawlValidationError, executeCrawl } from "../../../../melon-data/src/crawl/crawlCore.js";
+import { crawlToolDefinition } from "../../../../melon-data/src/crawl/crawlToolDefinition.js";
+import { CrawlOperationError } from "../../../../melon-data/src/crawl/http.js";
+import type { CrawlToolParams } from "../../../../melon-data/src/crawl/types.js";
+import { mockFetch, resetEnv, restoreFetch } from "../../test-utils.js";
 
 const PAGE = "https://example.com/page";
 const URLS = Array.from({ length: 4 }, (_, index) => `${PAGE}-${index}`);

@@ -13,7 +13,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { loadConfig } from "../../config";
 import { registerCrawlTool } from "./crawlTool";
 import { executeCrawlRead } from "./crawlReadTool";
-import type { CrawlToolParams } from "./types";
+import type { CrawlToolParams } from "../../../../melon-data/src/crawl/types.js";
 
 const OUTPUT = "./__test_live_crawl_output__";
 const live = process.env.CRAWL4AI_LIVE === "1" ? describe : describe.skip;

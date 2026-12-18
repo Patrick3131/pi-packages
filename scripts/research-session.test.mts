@@ -121,19 +121,6 @@ import {
   segmentResponse,
   textResponse,
 } from "../packages/pi-discovery/test/youtube-fixtures.ts";
-import { readFileSync } from "node:fs";
-
-test("the two standalone packages enforce the same research policy", () => {
-  const policy = (name) =>
-    readFileSync(
-      new URL(
-        "../packages/pi-" + name + "/src/research-policy.ts",
-        import.meta.url,
-      ),
-      "utf8",
-    );
-  assert.equal(policy("crawl4ai"), policy("discovery"));
-});
 
 function script(session, calls) {
   const snapshots = [];
@@ -403,7 +390,7 @@ test("matched offline workflow trials, direct and deferred", async (t) => {
 });
 
 test("interaction refuses headless and declined calls before browser access", async (t) => {
-  const { researchRegistry } = await import("../packages/pi-crawl4ai/src/research-policy.ts");
+  const { researchRegistry } = await import("../packages/pi-shared/src/research-policy.ts");
   const cwd = mkdtempSync(join(tmpdir(), "pi-approval-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   let calls = 0;
@@ -427,7 +414,7 @@ test("interaction refuses headless and declined calls before browser access", as
 });
 
 
-import { researchRegistry } from "../packages/pi-discovery/src/research-policy.ts";
+import { researchRegistry } from "../packages/pi-shared/src/research-policy.ts";
 import { hiddenToolReason, toolStatus } from "../packages/pi-toolkit/src/features/tools/format.ts";
 
 test("real policy definitions agree with toolkit hidden reason reporting", (t) => {

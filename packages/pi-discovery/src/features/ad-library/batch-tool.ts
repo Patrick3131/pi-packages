@@ -1,8 +1,8 @@
 import type { AgentToolResult } from "@earendil-works/pi-coding-agent";
 import { readAdLibraryBatch, submitAdLibraryBatch, type BatchClientOptions } from "./batch-client.js";
-import { formatBatchReceipt } from "./batch-receipt.js";
-import type { AdLibraryToolParams } from "./definitions.js";
-import { AdLibraryClientError } from "./transport.js";
+import { formatBatchReceipt } from "../../../../melon-data/src/ad-library/batch-receipt.js";
+import type { AdLibraryToolParams } from "../../../../melon-data/src/ad-library/definitions.js";
+import { AdLibraryClientError } from "../../../../melon-data/src/ad-library/transport.js";
 
 function result(
   details: NonNullable<AgentToolResult<unknown>["structuredContent"]>,

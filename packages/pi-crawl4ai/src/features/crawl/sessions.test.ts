@@ -13,7 +13,7 @@ jest.mock("@earendil-works/pi-coding-agent", () => {
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { listCrawlSessions } from "./cleanup";
+import { listCrawlSessions } from "../../../../melon-data/src/crawl/cleanup.js";
 import { formatCrawlSessionDrillDown, resolveCrawlSession, SESSION_PAGE_LIMIT } from "./sessions";
 
 const TEST_ROOT = "./__test_crawl_sessions__";

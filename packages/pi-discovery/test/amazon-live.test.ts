@@ -6,7 +6,7 @@ import {
   getAmazonProduct,
   newAmazonReleases,
   searchAmazon,
-} from "../src/features/amazon/client.js";
+} from "../../melon-data/src/amazon/client.js";
 
 test(
   "live Amazon listing, relevance search and product contract",

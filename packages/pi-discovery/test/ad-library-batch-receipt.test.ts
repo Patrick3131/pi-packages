@@ -5,7 +5,7 @@ import {
   parseBatchAcknowledgement,
   parseBatchReceipt,
   type BatchReceipt,
-} from "../src/features/ad-library/batch-receipt.js";
+} from "../../melon-data/src/ad-library/batch-receipt.js";
 
 type Row = BatchReceipt["rows"][number];
 const base = {

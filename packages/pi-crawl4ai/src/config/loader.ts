@@ -5,7 +5,7 @@ import type {
   ResolvedConfig,
   ResolvedRetention,
   RetentionSettings,
-} from "./types";
+} from "../../../melon-data/src/crawl/config.js";
 
 export { findConfigFile, loadJsonConfig } from "./files";
 export type {
@@ -13,7 +13,7 @@ export type {
   ResolvedConfig,
   ResolvedRetention,
   RetentionSettings,
-} from "./types";
+} from "../../../melon-data/src/crawl/config.js";
 
 const DEFAULT_RETENTION: ResolvedRetention = {
   enabled: true,

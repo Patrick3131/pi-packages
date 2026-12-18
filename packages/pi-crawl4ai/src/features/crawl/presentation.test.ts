@@ -1,5 +1,5 @@
 /** Tests for fixed previews, saved-page indexes and host output limits. */
-import type { CrawlResult } from "./types";
+import type { CrawlResult } from "../../../../melon-data/src/crawl/types.js";
 jest.mock("@earendil-works/pi-coding-agent", () => {
   const path = require("node:path");
   const source = require("node:fs").readFileSync(path.resolve(__dirname, "../../../../../node_modules/@earendil-works/pi-coding-agent/dist/core/tools/truncate.js"), "utf8");
@@ -12,7 +12,7 @@ import {
   DEFAULT_PREVIEW_SETTINGS, applyInlineBudgets, buildBudgetedToolText,
   decideReturnMode, extractMarkdownContent, makeExcerpt, normalizeContent,
   slimResultDetails, toFormattedPages, truncateContent, capToolText,
-} from "./presentation";
+} from "../../../../melon-data/src/crawl/presentation.js";
 
 function makePage(url: string, content: string, depth = 0): CrawlResult {
   return { url, success: true, markdown: content, metadata: { depth, title: `Title for ${url}` }, status_code: 200 };

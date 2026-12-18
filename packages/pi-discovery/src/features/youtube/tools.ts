@@ -1,14 +1,14 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { isYoutubeEnabledByEnv } from "../../config.js";
-import { YoutubeClientError } from "./errors.js";
+import { YoutubeClientError } from "../../../../melon-data/src/youtube/errors.js";
 import {
   formatYoutubeChannel,
   formatYoutubeSearch,
   formatYoutubeTranscript,
   formatYoutubeVideo,
-} from "./format.js";
-import { transcriptRequestChars } from "./validation.js";
+} from "../../../../melon-data/src/youtube/format.js";
+import { transcriptRequestChars } from "../../../../melon-data/src/youtube/validation.js";
 import {
   YOUTUBE_NOT_FOUND_CODES,
   type YoutubeChannelParams,
@@ -16,19 +16,19 @@ import {
   type YoutubeTranscriptParams,
   type YoutubeResultEnvelope,
   type YoutubeVideoParams,
-} from "./types.js";
+} from "../../../../melon-data/src/youtube/types.js";
 import {
   getYoutubeChannel,
   getYoutubeTranscript,
   getYoutubeVideo,
   searchYoutube,
-} from "./client.js";
+} from "../../../../melon-data/src/youtube/client.js";
 import {
   youtubeChannelDefinition,
   youtubeSearchDefinition,
   youtubeTranscriptDefinition,
   youtubeVideoDefinition,
-} from "./definitions.js";
+} from "../../../../melon-data/src/youtube/definitions.js";
 
 type Structured = NonNullable<
   import("@earendil-works/pi-coding-agent").AgentToolResult<unknown>["structuredContent"]
@@ -41,7 +41,7 @@ export {
   youtubeSearchDefinition,
   youtubeTranscriptDefinition,
   youtubeVideoDefinition,
-} from "./definitions.js";
+} from "../../../../melon-data/src/youtube/definitions.js";
 
 function failureText(
   error: YoutubeClientError,

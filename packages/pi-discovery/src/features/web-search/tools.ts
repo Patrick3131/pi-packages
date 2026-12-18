@@ -4,8 +4,8 @@ import type {
   ExtensionAPI,
 } from "@earendil-works/pi-coding-agent";
 import { isSearxngEnabledByEnv } from "../../config.js";
-import { searchSearxng } from "./client.js";
-import { searxngToolDefinition } from "./definitions.js";
+import { searchSearxng } from "../../../../melon-data/src/web-search/client.js";
+import { searxngToolDefinition } from "../../../../melon-data/src/web-search/definitions.js";
 
 export function registerSearxng(pi: ExtensionAPI): void {
   pi.registerTool({

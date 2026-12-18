@@ -1,10 +1,10 @@
-import { crawlReadToolDefinition } from "./crawlReadToolDefinition";
+import { crawlReadToolDefinition } from "../../../../melon-data/src/crawl/crawlReadToolDefinition.js";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Crawl4AIConfig } from "../../config";
-import { getDefaultOutputDir } from "./saveOutput";
-import { executeCrawlRead, DEFAULT_MAX_CHARS } from "./crawlReadCore";
-export { executeCrawlRead, resolveReadablePath, buildManifestOverview } from "./crawlReadCore";
-export type { CrawlReadParams, CrawlReadMode } from "./crawlReadCore";
+import { getDefaultOutputDir } from "../../../../melon-data/src/crawl/saveOutput.js";
+import { executeCrawlRead, DEFAULT_MAX_CHARS } from "../../../../melon-data/src/crawl/crawlReadCore.js";
+export { executeCrawlRead, resolveReadablePath, buildManifestOverview } from "../../../../melon-data/src/crawl/crawlReadCore.js";
+export type { CrawlReadParams, CrawlReadMode } from "../../../../melon-data/src/crawl/crawlReadCore.js";
 
 export function registerCrawlReadTool(pi: ExtensionAPI, config: Crawl4AIConfig): void {
   pi.registerTool(defineTool({

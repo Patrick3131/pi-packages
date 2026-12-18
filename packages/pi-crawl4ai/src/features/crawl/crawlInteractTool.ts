@@ -1,8 +1,8 @@
 import { acquisitionSchema, acquisitionResult } from "./pi-result";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Crawl4AIConfig } from "../../config";
-import { crawlInteractToolDefinition } from "./crawlInteractToolDefinition";
-import { executeCrawlInteract } from "./crawlCapabilities";
+import { crawlInteractToolDefinition } from "../../../../melon-data/src/crawl/crawlInteractToolDefinition.js";
+import { executeCrawlInteract } from "../../../../melon-data/src/crawl/crawlCapabilities.js";
 
 export function registerCrawlInteractTool(pi: ExtensionAPI, config: Crawl4AIConfig): void {
   pi.registerTool(defineTool({

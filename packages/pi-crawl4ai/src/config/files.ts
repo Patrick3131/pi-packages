@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
-import type { Crawl4AIJsonConfig } from "./types";
+import type { Crawl4AIJsonConfig } from "../../../melon-data/src/crawl/config.js";
 
 const CONFIG_FILENAMES = ["crawl4ai.json", ".crawl4ai.json"];
 

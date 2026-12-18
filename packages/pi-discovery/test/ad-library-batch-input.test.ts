@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Check } from "typebox/value";
-import { batchItemsSchema, normalizeBatchItems } from "../src/features/ad-library/batch-input.js";
-import { AdLibraryClientError } from "../src/features/ad-library/transport.js";
+import { batchItemsSchema, normalizeBatchItems } from "../../melon-data/src/ad-library/batch-input.js";
+import { AdLibraryClientError } from "../../melon-data/src/ad-library/transport.js";
 
 test("batch items keep positions and duplicate selectors and send effective public search filters", () => {
   const meta = { platform: "meta", domain: "WWW.Example.com", active_only: false };

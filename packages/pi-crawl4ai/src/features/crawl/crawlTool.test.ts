@@ -9,19 +9,19 @@ jest.mock("@earendil-works/pi-coding-agent", () => {
 
 import { mergeConfigWithEnv } from "../../config/loader";
 import type { Crawl4AIConfig } from "../../config";
-import { executeCrawlRead } from "./crawlReadCore";
-import { CrawlValidationError, executeCrawl } from "./crawlCore";
+import { executeCrawlRead } from "../../../../melon-data/src/crawl/crawlReadCore.js";
+import { CrawlValidationError, executeCrawl } from "../../../../melon-data/src/crawl/crawlCore.js";
 import { registerCrawlTool } from "./crawlTool";
-import { resetRequestPacingState } from "./requestPacing";
+import { resetRequestPacingState } from "../../../../melon-data/src/crawl/requestPacing.js";
 import { mockFetch, restoreFetch, resetEnv } from "../../test-utils";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { CrawlResult, CrawlToolParams } from "./types";
+import type { CrawlResult, CrawlToolParams } from "../../../../melon-data/src/crawl/types.js";
 import { existsSync, rmSync, readFileSync, readdirSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { urlToFilePath } from "./saveOutput";
+import { urlToFilePath } from "../../../../melon-data/src/crawl/saveOutput.js";
 import { Value } from "typebox/value";
-import { CrawlEvidenceSchema } from "./evidence";
-import { MAX_RESPONSE_BYTES } from "./http";
+import { CrawlEvidenceSchema } from "../../../../melon-data/src/crawl/evidence.js";
+import { MAX_RESPONSE_BYTES } from "../../../../melon-data/src/crawl/http.js";
 
 const TEST_SAVE_DIR = "./__test_crawl_save__";
 const URL = "https://example.com";

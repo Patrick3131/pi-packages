@@ -7,8 +7,8 @@ import {
   formatWebAnswer,
   webActivitySummary,
   WebAnswerClientError,
-} from "./client.js";
-import { webAnswerToolDefinition } from "./definitions.js";
+} from "../../../../melon-data/src/web-answer/client.js";
+import { webAnswerToolDefinition } from "../../../../melon-data/src/web-answer/definitions.js";
 
 export function registerWebAnswer(pi: ExtensionAPI): void {
   pi.registerTool({
@@ -106,8 +106,8 @@ export function registerWebAnswer(pi: ExtensionAPI): void {
         sources?: Array<{ url: string; title?: string }>;
         gaps?: string[];
         model?: string;
-        searches: import("./types.js").WebAnswerResult["searches"];
-        timings: import("./types.js").WebAnswerResult["timings"];
+        searches: import("../../../../melon-data/src/web-answer/types.js").WebAnswerResult["searches"];
+        timings: import("../../../../melon-data/src/web-answer/types.js").WebAnswerResult["timings"];
       };
       const lines = [
         `Web answer · ${d.model ?? "unknown model"} · ${d.sources?.length ?? 0} search results`,
