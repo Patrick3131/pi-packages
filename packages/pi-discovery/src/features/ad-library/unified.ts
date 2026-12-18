@@ -155,6 +155,8 @@ export const adLibrarySearchDefinition = {
     error: Type.Optional(
       Type.Object({ code: Type.String() }, { additionalProperties: true }),
     ),
+    request: Type.Optional(parameters),
+    resolved_page_request: Type.Optional(parameters),
     next_request: Type.Optional(parameters),
   }),
 };

@@ -251,6 +251,10 @@ test("model-visible ads include domains, page IDs, copy and creative URLs", () =
       },
     ],
   } as Parameters<typeof formatAdLibrary>[0];
+  const sample = formatAdLibrary(rich, false, false);
+  assert.match(sample.text, /Creative previews omitted/);
+  assert.doesNotMatch(sample.text, /cdn.example/);
+  assert.equal(sample.details.ads[0].images?.[0].original_image_url, "https://cdn.example/image.jpg");
   const output = formatAdLibrary(rich);
   for (const text of [
     "brand.example",

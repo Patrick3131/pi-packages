@@ -1,6 +1,6 @@
 {
   "name": "@melonlabs/melon-data",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Node.js clients for Melon discovery and crawling services",
   "type": "module",
   "license": "MIT",

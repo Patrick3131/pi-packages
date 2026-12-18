@@ -285,6 +285,10 @@ Install with `npm install @melonlabs/melon-data`. Use 0.2.2 or newer for standal
 
 Toolkit 0.5.0 replaces `@patrick3131/pi-packages/research` with `@patrick3131/pi-packages/melon-data`. For the Git alias, replace `pi-packages/research` with `pi-packages/melon-data`. Update the dependency pin, lockfile, and all value and type imports together. Function names, tool names, and signatures carry over. Consumers using the public SDK can import those symbols directly from `@melonlabs/melon-data`.
 
+### Shared research tools
+
+Use [Ad Library search](packages/pi-discovery/src/features/ad-library/search.ts) as the example for a new shared operation. Keep validation, defaults, cancellation, provider requests, structured results and compact text in the feature. Export it through [the shared SDK entry](src/melon-data.ts). Keep Pi receipts, rendering and session handling in the Pi adapter. For ads use `searchAds`, `formatAdSearch` and `adSearchFailure`. For Reddit use `fetchReddit` and `formatReddit`. The Pi adapter uses `researchReddit` for both representations. Test the standalone package and toolkit subpath with `npm run test:melon-data-package`.
+
 ## Versioned npm releases
 
 The toolkit and standalone SDK have independent versions and release tags. Check a package’s release status at its registry before updating a consumer pin.

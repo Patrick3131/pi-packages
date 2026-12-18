@@ -48,7 +48,11 @@ const video = (value: {
   );
 
 /** Model-visible evidence is bounded; programmatic structured output keeps all data. */
-export function formatAdLibrary(result: AdLibraryResult, showCursor = true) {
+export function formatAdLibrary(
+  result: AdLibraryResult,
+  showCursor = true,
+  creativeLinks = true,
+) {
   const groups = new Map<
     string,
     { name: string; pageId: string | null; domains: Set<string>; ads: number }
@@ -65,7 +69,9 @@ export function formatAdLibrary(result: AdLibraryResult, showCursor = true) {
     group.ads++;
     groups.set(key, group);
   }
-  const limitLabel = result.max_ads_adjustment ? "effective max_ads" : "requested max_ads";
+  const limitLabel = result.max_ads_adjustment
+    ? "effective max_ads"
+    : "requested max_ads";
   const summary =
     `Meta ads · ${result.ads.length} ads returned · ${groups.size} advertisers · ${result.mode}: ${result.query}` +
     ` · ${result.country} · ${result.active_only ? "active only (paused ads excluded)" : "active and inactive"}` +
@@ -92,7 +98,9 @@ export function formatAdLibrary(result: AdLibraryResult, showCursor = true) {
       `Next: pass cursor="${result.next_cursor}" to continue; stop when complete is true. Dedupe by archive_id across calls: an expired cursor restarts silently.`,
     );
   else if (showCursor && !result.complete && !result.next_cursor)
-    lines.push("Next: pass cursor=null to restart from the beginning; this result is not complete.");
+    lines.push(
+      "Next: pass cursor=null to restart from the beginning; this result is not complete.",
+    );
   if (result.resolved_page)
     lines.push(
       `Resolved: ${result.resolved_page.page_name ?? ""} (${result.resolved_page.page_id}), ${result.resolved_page.votes}/${result.resolved_page.total} sampled votes${result.resolved_page.evidence ? ` via ${result.resolved_page.evidence}` : ""}`,
@@ -149,25 +157,31 @@ export function formatAdLibrary(result: AdLibraryResult, showCursor = true) {
       block.push(
         `Media: ${images.length} images, ${videos.length} videos, ${cards.length} creative cards`,
       );
-    for (const entry of images.slice(0, 2))
-      if (image(entry)) block.push(`Image: ${image(entry)}`);
-    for (const entry of videos.slice(0, 2)) {
-      if (video(entry)) block.push(`Video: ${video(entry)}`);
-      if (entry.video_preview_image_url)
-        block.push(`Video preview: ${entry.video_preview_image_url}`);
-    }
-    for (const [index, card] of cards.slice(0, 3).entries()) {
-      block.push(`Creative card ${index + 1}: ${clean(card.headline, 300)}`);
-      if (card.landing_url) block.push(`  Landing: ${card.landing_url}`);
-      if (card.body) block.push(`  Copy: ${clean(card.body, 400)}`);
-      if (card.cta) block.push(`  CTA: ${clean(card.cta, 200)}`);
-      if (image(card)) block.push(`  Image: ${image(card)}`);
-      if (video(card)) block.push(`  Video: ${video(card)}`);
-    }
-    if (images.length > 2 || videos.length > 2 || cards.length > 3)
+    if (creativeLinks) {
+      for (const entry of images.slice(0, 2))
+        if (image(entry)) block.push(`Image: ${image(entry)}`);
+      for (const entry of videos.slice(0, 2)) {
+        if (video(entry)) block.push(`Video: ${video(entry)}`);
+        if (entry.video_preview_image_url)
+          block.push(`Video preview: ${entry.video_preview_image_url}`);
+      }
+      for (const [index, card] of cards.slice(0, 3).entries()) {
+        block.push(`Creative card ${index + 1}: ${clean(card.headline, 300)}`);
+        if (card.landing_url) block.push(`  Landing: ${card.landing_url}`);
+        if (card.body) block.push(`  Copy: ${clean(card.body, 400)}`);
+        if (card.cta) block.push(`  CTA: ${clean(card.cta, 200)}`);
+        if (image(card)) block.push(`  Image: ${image(card)}`);
+        if (video(card)) block.push(`  Video: ${video(card)}`);
+      }
+      if (images.length > 2 || videos.length > 2 || cards.length > 3)
+        block.push(
+          "Text creative previews shortened; structured output keeps all API-returned metadata.",
+        );
+    } else if (images.length || videos.length || cards.length) {
       block.push(
-        "Text creative previews shortened; structured output keeps all API-returned metadata.",
+        "Creative previews omitted. Use structured output or search by page_id for details.",
       );
+    }
     if (ad.creative_truncated)
       block.push("API creative metadata was capped (creative_truncated=true).");
     const addition = "\n\n" + block.join("\n");

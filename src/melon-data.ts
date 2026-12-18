@@ -194,9 +194,13 @@ export type {
 
 export {
   redditDefinition,
+  fetchReddit,
   researchReddit,
-} from "../packages/pi-discovery/src/features/reddit/tools.js";
+  formatReddit,
+} from "../packages/pi-discovery/src/features/reddit/client.js";
 export {
   adLibrarySearchDefinition,
   type AdLibrarySearchParams,
 } from "../packages/pi-discovery/src/features/ad-library/unified.js";
+
+export { searchAds, formatAdSearch, adSearchFailure, type AdSearchResult } from "../packages/pi-discovery/src/features/ad-library/search";

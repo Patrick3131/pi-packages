@@ -133,6 +133,17 @@ test("registered tool round-trips provider defaults, filters, and opaque cursors
     cursor: "opaque+token",
   });
 });
+test("a repeated Meta cursor keeps the receipt without recommending the same page", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json({
+    ...base, provider: "meta_ad_library", complete: false, next_cursor: "same",
+    resolved_page: null, active_only: true,
+  }));
+  const result = await call({ platform: "meta", keyword: "test", cursor: "same" });
+  assert.equal(result.data.next_request, undefined);
+  assert.match(result.text, /Stop this sweep/);
+  assert.doesNotMatch(result.text, /Next request:/);
+});
+
 test("unconfirmed Google continuation preserves the receipt without a retry loop", async (t) => {
   let nextCursor: string | null = "already-tried";
   t.mock.method(globalThis, "fetch", async () => Response.json({
