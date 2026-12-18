@@ -128,6 +128,7 @@ export {
 } from "./youtube/client.js";
 export {
   formatYoutubeSearch,
+  transcriptProgress,
   formatYoutubeTranscript,
   formatYoutubeVideo,
   formatYoutubeChannel,

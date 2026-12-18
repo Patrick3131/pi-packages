@@ -57,6 +57,9 @@ test("scan follow-ups and ad coverage agree in source and build", async () => {
       assert.equal(client.socialScanContinuation(result), pending_posts === 0 ? undefined : "scan");
     }
     assert.equal(client.socialScanContinuation({}), undefined);
+    assert.match(client.transcriptProgress({ truncated: true }).note, /No continuation/);
+    assert.equal(client.transcriptProgress({ truncated: false }).note, undefined);
+    assert.match(client.transcriptProgress({ truncated: true, next_start_ms: 42 }).note, /start_ms=42/);
     const response = { complete: false, partial: true, next_cursor: "old" };
     const repeated = { request: { cursor: "old" }, response };
     assert.match(client.adSearchProgress(repeated).note, /Partial coverage.*Stop this sweep/);

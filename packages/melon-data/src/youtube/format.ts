@@ -83,6 +83,14 @@ export function formatYoutubeSearch(result: YoutubeSearchResponse): {
 const primaryLanguage = (value: string) =>
   value.toLowerCase().replaceAll("_", "-").split("-")[0];
 
+export function transcriptProgress(result: Pick<YoutubeTranscriptResponse, "truncated" | "next_start_ms">) {
+  const next = result.next_start_ms ?? null;
+  const note = next !== null
+    ? `This is not the whole transcript. Call again with start_ms=${next} to read the rest.`
+    : result.truncated ? "Partial transcript. No continuation supplied." : undefined;
+  return { next, note };
+}
+
 export function formatYoutubeTranscript(
   result: YoutubeTranscriptResponse,
   requestedLanguage?: string,
@@ -95,11 +103,11 @@ export function formatYoutubeTranscript(
     result.returned_chars ?? transcriptLength(result.text, result.segments);
   const total = result.total_chars ?? returned;
   const windowStart = result.window_start_ms ?? 0;
-  const next = result.next_start_ms ?? null;
+  const { next, note } = transcriptProgress(result);
   const percent = total > 0 ? Math.round((returned / total) * 100) : 100;
   const completeness =
     next === null
-      ? `FULL ${returned} chars`
+      ? `${note ? "PARTIAL" : "FULL"} ${returned} chars`
       : `PARTIAL ${returned} of ${total} chars (${percent}%) · continue at ${timestamp(next)} (start_ms=${next})`;
   const summary =
     `YouTube transcript ${result.video_id} · ${result.language} (${result.language_kind}) · ` +
@@ -124,16 +132,13 @@ export function formatYoutubeTranscript(
     lines.push(
       `Requested language '${requestedLanguage}' is unavailable; served '${result.language}' (${result.language_kind}).`,
     );
-  if (next !== null)
-    lines.push(
-      `This is not the whole transcript. Call again with start_ms=${next} to read the rest; the formatter never cuts inside a segment.`,
-    );
+  if (note) lines.push(note);
 
   if (result.text !== null) {
     lines.push(`Text (${returned} chars):`);
     // A transcript body is the payload; only list-shaped tools use TEXT_CAP.
     lines.push(result.text);
-  } else if (result.segments.length === 0) {
+  } else if (result.segments.length === 0 && !note) {
     lines.push(
       "The requested window is empty; this is a valid complete position after the last segment.",
     );
