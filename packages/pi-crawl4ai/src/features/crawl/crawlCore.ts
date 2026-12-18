@@ -84,7 +84,26 @@ function supportsFetchFallback(params: CrawlToolParams): boolean {
     host.includes(".") && !isIP(host) && !/\.(localhost|local|internal|lan|home\.arpa)$/i.test(host);
 }
 
+function isSearchResultsPage(url: URL): boolean {
+  const host = url.hostname.replace(/^www\./, "").replace(/\.$/, "");
+  const path = url.pathname.replace(/\/$/, "");
+  if (path === "/search") {
+    return /^google\.(com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/.test(host)
+      || ["bing.com", "search.brave.com", "mojeek.com", "ecosia.org", "search.yahoo.com", "yandex.com", "yandex.ru"].includes(host);
+  }
+  if (["duckduckgo.com", "html.duckduckgo.com", "lite.duckduckgo.com"].includes(host))
+    return path === "/html" || path === "/lite" || (path === "" && url.searchParams.has("q"));
+  if (host === "startpage.com") return path === "/sp/search" || path === "/do/search";
+  return host === "qwant.com" && path === "" && url.searchParams.has("q");
+}
+
 function validateParams(params: CrawlToolParams, config: Crawl4AIConfig): void {
+  if (!Array.isArray(params.urls) || !params.urls.length) throw new Error("At least one HTTP(S) URL is required");
+  for (const value of params.urls) {
+    const url = new URL(value);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) throw new Error("Targets must be HTTP(S) URLs without embedded credentials");
+    if (isSearchResultsPage(url)) throw new CrawlValidationError("Search result pages cannot be crawled. Use web_answer or an available web search tool, then crawl the source URL directly.");
+  }
   if (params.fallback !== undefined && typeof params.fallback !== "boolean") throw new Error("fallback must be a boolean");
   if (params.fallback) {
     if (!supportsFetchFallback(params)) {
@@ -97,11 +116,6 @@ function validateParams(params: CrawlToolParams, config: Crawl4AIConfig): void {
   const focused = params.waitForSelector || params.selector || params.excludeSelector || params.extractionSchema;
   if (focused && !config.raw.capabilities?.acquisition) throw new CrawlOperationError("unsupported_capability", "Focused acquisition requires capabilities.acquisition on a compatible operator service");
   if (focused && params.deepCrawl) throw new Error("Focused acquisition and deep traversal are separate operations; discover URLs first, then acquire selected pages");
-  if (!Array.isArray(params.urls) || !params.urls.length) throw new Error("At least one HTTP(S) URL is required");
-  for (const value of params.urls) {
-    const url = new URL(value);
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) throw new Error("Targets must be HTTP(S) URLs without embedded credentials");
-  }
   if (params.deepCrawl && params.urls.length !== 1) throw new Error("Deep crawling requires exactly one start URL");
   for (const [name, value] of Object.entries({ waitFor: params.waitFor, maxCharsPerPage: params.maxCharsPerPage, maxCharsPerCall: params.maxCharsPerCall, maxDepth: params.deepCrawl?.maxDepth, maxPages: params.deepCrawl?.maxPages })) {
     if (value !== undefined && (!Number.isFinite(value) || value <= 0)) throw new Error(`${name} must be positive and finite`);

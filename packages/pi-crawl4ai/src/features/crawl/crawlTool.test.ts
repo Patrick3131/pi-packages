@@ -66,6 +66,34 @@ function invoke(params: Partial<CrawlToolParams> = {}, tool = createTool(), sign
 beforeEach(() => { resetEnv(); resetRequestPacingState(); registeredTools.length = 0; });
 afterEach(() => { rmSync(TEST_SAVE_DIR, { recursive: true, force: true }); restoreFetch(); jest.useRealTimers(); });
 
+describe("search engine result pages", () => {
+  it.each([
+    "www.google.de/search?q=jobs", "google.co.uk/search?q=jobs", "www.bing.com/search?q=jobs",
+    "html.duckduckgo.com/html/?q=jobs", "duckduckgo.com/?q=jobs", "lite.duckduckgo.com/lite/",
+    "search.brave.com/search?q=jobs", "mojeek.com/search?q=jobs", "www.ecosia.org/search?q=jobs",
+    "search.yahoo.com/search?p=jobs", "yandex.com/search/?text=jobs", "www.startpage.com/sp/search",
+    "www.qwant.com/?q=jobs",
+  ])("rejects %s before acquisition or fallback", async target => {
+    const fetch = respond();
+    const url = "https://" + target;
+    for (const params of [{ urls: [URL, url] }, { urls: [url], fallback: true }]) {
+      await expect(invoke(params)).rejects.toMatchObject({
+        code: "validation_error",
+        message: expect.stringMatching(/^Search result pages cannot be crawled.*web_answer.*source URL directly\.$/),
+      });
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each(["careers.google.com/search?q=jobs", "google.com/maps/search/jobs", "example.com/search?q=jobs",
+    "bing.com/search/help", "duckduckgo.com/about", "google.com.example.org/search?q=jobs"])("allows %s", async target => {
+    const url = "https://" + target;
+    const fetch = respond([{ ...PAGE, url }]);
+    await invoke({ urls: [url], save: false });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("DeepSeek Fetch", () => {
   const key = "test-deepseek-key";
   const createFallbackTool = () => createTool(60000, config => { config.raw.deepseekApiKey = key; });

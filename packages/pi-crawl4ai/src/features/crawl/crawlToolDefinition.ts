@@ -5,12 +5,13 @@ export const crawlToolDefinition = {
 
     name: "crawl",
     label: "Crawl Website",
-    description: "Fetch URL or scrape website with browser-rendered HTML or Markdown. Recursive crawl supported. Saves complete pages by default.",
+    description: "Fetch known source URLs as browser-rendered HTML or Markdown. For discovery use web_answer or an available web search tool. Search engine result pages are unsupported. Recursive crawl supported. Saves complete pages by default.",
     namespace: { name: "crawl", instructions: "Use exact saved paths with crawl_read." },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     promptSnippet: "Crawl known URLs; complete files, manifest/index and exact paths by default—then use crawl_read.",
     promptGuidelines: [
       "Pass only urls by default.",
+      "Use web_answer or an available search tool for discovery. Do not fetch search engine results via fallback, browser interaction or shell commands.",
       "If a crawl is blocked, returns a bot challenge, or has no usable page content, retry the same public URL once with fallback=true. This sends the URL to DeepSeek for Markdown. A usable page needs no retry.",
       "Read the crawl-manifest.json or an exact printed page path with crawl_read; never invent flattened filenames.",
       "Use deepCrawl only for cross-page discovery with low maxDepth/maxPages.",
@@ -18,7 +19,7 @@ export const crawlToolDefinition = {
       "Use bm25Query only to narrow one large Markdown page.",
     ],
     parameters: Type.Object({
-      urls: Type.Array(Type.String(), { minItems: 1, description: "HTTP(S) URLs; exactly one seed for deepCrawl" }),
+      urls: Type.Array(Type.String(), { minItems: 1, description: "HTTP(S) source URLs, excluding search engine results; exactly one seed for deepCrawl" }),
       fallback: Type.Optional(Type.Boolean({ description: "Retry a failed acquisition for the same public URL once via DeepSeek Fetch. One URL and Markdown only." })),
       egressSession: Type.Optional(Type.Union([Type.Boolean(), Type.String()], { description: "Sticky server-owned egress lane: true starts one lane for this call; a handle returned by an earlier call resumes that lane. Omit for the default rotating egress; not with deepCrawl or fallback." })),
       format: Type.Optional(Type.Union([Type.Literal("markdown"), Type.Literal("html"), Type.Literal("links"), Type.Literal("text")], { description: "Default raw markdown; text broadly renders HTML without Python" })),
