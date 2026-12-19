@@ -130,7 +130,7 @@ function metadata(entry: Data): string {
   return parts.join(" · ");
 }
 
-function preview(data: Data): string {
+function redditControls(data: Data) {
   const controls = [`Reddit source: ${data.source}`];
   if (data.index_partial === true)
     controls.push(
@@ -144,23 +144,70 @@ function preview(data: Data): string {
     controls.push("This is a bounded comment sample.");
   if (Array.isArray(data.posts) && data.posts.length === 0)
     controls.push("0 posts on this page.");
-  if (typeof data.next_cursor === "string")
-    controls.push(`Next cursor: ${data.next_cursor}`);
-  const rows = [controls.join("\n")];
-  const description = (entry: Data, limit: number) =>
-    [
-      text(entry.title ?? entry.name, 400),
-      text(entry.evidence_url ?? entry.url, 300),
+  const next = typeof data.next_cursor === "string" && data.next_cursor ? data.next_cursor : undefined;
+  return { note: controls.join("\n"), next };
+}
+
+function fields(entry: Data) {
+  const title = entry.title ?? entry.name;
+  const url = entry.evidence_url ?? entry.url;
+  const body = entry.body ?? entry.snippet ?? entry.description;
+  return {
+    title: typeof title === "string" ? title : "",
+    url: typeof url === "string" ? url : "",
+    body: typeof body === "string" ? body : "",
+  };
+}
+
+const groups = ["posts", "subreddits", "comments"] as const;
+
+/** Project citable records without losing the coverage notes from the preview. */
+export function redditEvidence(data: Data) {
+  const entries: Array<ReturnType<typeof fields> & { subreddit?: string; published?: string }> = [];
+  function add(raw: unknown) {
+    const entry = record(raw);
+    if (!entry) return;
+    const item = fields(entry);
+    if (!item.url) return;
+    entries.push({
+      ...item,
+      subreddit: typeof entry.subreddit === "string" ? entry.subreddit : undefined,
+      published: typeof entry.index_published_date === "string" ? entry.index_published_date : undefined,
+    });
+  }
+  add(data.post);
+  add(data.subreddit);
+  for (const key of groups) {
+    const items = data[key];
+    if (!Array.isArray(items)) continue;
+    for (const item of items) {
+      add(item);
+      const examples = key === "subreddits" && record(item)?.example_posts;
+      if (Array.isArray(examples)) examples.forEach(add);
+    }
+  }
+  return { ...redditControls(data), entries };
+}
+
+function preview(data: Data): string {
+  const { note, next } = redditControls(data);
+  const rows = [next ? note + "\nNext cursor: " + next : note];
+  const description = (entry: Data, limit: number) => {
+    const item = fields(entry);
+    return [
+      text(item.title, 400),
+      text(item.url, 300),
       metadata(entry),
-      text(entry.body ?? entry.snippet ?? entry.description, limit),
+      text(item.body, limit),
     ]
       .filter(Boolean)
       .join("\n");
+  };
   for (const raw of [data.post, data.subreddit]) {
     const entry = record(raw);
     if (entry) rows.push(description(entry, 4000));
   }
-  for (const key of ["posts", "subreddits", "comments"]) {
+  for (const key of groups) {
     const items = data[key];
     if (!Array.isArray(items)) continue;
     for (const raw of items.slice(0, 8)) {

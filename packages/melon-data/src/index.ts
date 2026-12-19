@@ -199,6 +199,7 @@ export {
   fetchReddit,
   researchReddit,
   formatReddit,
+  redditEvidence,
 } from "./reddit/client.js";
 export {
   adLibrarySearchDefinition,

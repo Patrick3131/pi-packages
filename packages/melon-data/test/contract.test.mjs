@@ -70,3 +70,23 @@ test("scan follow-ups and ad coverage agree in source and build", async () => {
     assert.equal(client.adSearchProgress({ response: { complete: true } }).note, undefined);
   }
 });
+
+test("Reddit evidence preserves permalinks, community context and incomplete coverage", async () => {
+  const post = { title: "Link", url: "https://example.org", evidence_url: "https://reddit.com/r/coffee/comments/abc" };
+  const response = {
+    source: "web_index", index_partial: true, comments_truncated: true, next_cursor: "more",
+    subreddit: { name: "Coffee", url: "https://reddit.com/r/coffee/" },
+    posts: [null, post, { url: 3 }], subreddits: [{ example_posts: [post] }],
+  };
+  for (const client of [sdk, await import("../dist/melon-data.mjs")]) {
+    const { entries, note, next } = client.redditEvidence(response);
+    assert.deepEqual(entries.map(e => e.url), [response.subreddit.url, post.evidence_url, post.evidence_url]);
+    assert.match(note, /incomplete/);
+    assert.match(note, /bounded comment sample/);
+    assert.equal(next, "more");
+    const text = client.formatReddit({ status: "ok", response });
+    assert.ok(text.includes(note));
+    assert.ok(text.includes(post.evidence_url));
+    assert.ok(!text.includes(post.url));
+  }
+});
