@@ -1,30 +1,4 @@
-> Feature of [pi-toolkit](../../../README.md); no separate installation needed.
-
-# pi-skill-mentions
-
-Reference several skills from anywhere in one message, with `$` autocomplete.
-
-## Why this exists
-
-Pi expands `/skill:<name>` only when it is the **first token** of a message, and
-only once. The parser is literally:
-
-```js
-if (!text.startsWith("/skill:")) return text;   // position 0 only
-const skillName = text.slice(7, spaceIndex);     // one name, up to the first space
-const args = text.slice(spaceIndex + 1);         // everything else is args
-```
-
-That is correct for a slash command — everything after the name has to be the
-command's arguments — but it means `explain X /skill:a and then /skill:b` cannot
-work, and a single message can never load two skills.
-
-This extension adds a mention syntax that has no such ambiguity, because the
-mention is delimited by itself:
-
-```
-Compare $pi-subagents with $find-skills and tell me which fits.
-```
+# Skill mentions
 
 ## Syntax
 
@@ -53,45 +27,4 @@ References are relative to /abs/path/skills/alpha.
 
 …SKILL.md body, frontmatter stripped…
 </skill>
-```
-
-## Autocomplete
-
-`$` is registered as a trigger character, and the editor fires trigger characters
-the moment they are typed — so a single `$` opens the list, no follow-up letter
-needed.
-
-| Typed | Completes |
-| --- | --- |
-| `$` | every loaded skill, immediately |
-| `$pl` | matching names, prefix matches first, with descriptions |
-| `/skill:pl` mid-message, then Tab | matching names |
-| `/skill:pl` at the start of a line | the built-in slash-command completion |
-
-Notes:
-
-- A `$` fragment that names no loaded skill falls through to other providers
-  instead of hijacking the token, so shell words like `$HOME` stay quiet.
-- Plain `@path/to/file` attachments keep the built-in behavior; this extension
-  never touches `@`.
-- Accepting a suggestion replaces just the mention; no trailing space is added.
-
-`/skill-mentions` lists every loaded skill with its description, which is also
-the way to see what is available outside the editor (for example over RPC).
-
-## Install
-
-The package is part of the pi-packages Git package; it loads with the rest.
-
-For a single session:
-
-```bash
-pi -e ./packages/pi-toolkit
-```
-
-## Test
-
-```bash
-npm test --workspace=packages/pi-toolkit
-npm run typecheck --workspace=packages/pi-toolkit
 ```

@@ -16,11 +16,7 @@ short policy to that prompt when the `subagent` tool is active:
 It returns `undefined` when the policy does not apply, which leaves the prompt
 exactly as Pi and any earlier extension built it.
 
-## Why it is an extension and not `APPEND_SYSTEM.md`
-
-`APPEND_SYSTEM.md` applies to every session in every repository, and it lives
-outside Pi's package mechanism. This extension is capability-gated and travels
-with the rest of the Melon Pi packages:
+## Capability checks
 
 | Property | Behaviour |
 | --- | --- |
@@ -37,15 +33,6 @@ before_agent_start (once per user prompt)
   prompt already has "## Delegation policy"? yes ─▶ return undefined (no duplication)
   otherwise                                      ─▶ systemPrompt + policy
 ```
-
-## Tuning the policy
-
-`src/guidance.ts` holds the text as one exported constant, so the policy is
-reviewable and testable without a Pi runtime. `DELEGATION_HEADING` is both the
-injected heading and the idempotence marker; change them together or a duplicated
-policy stops being detected.
-
-Keep both the authorization gate and the "keep with the parent" limits. Capability controls whether guidance is visible, not whether a child may launch. No project phase agents, chain files, scripted workflow, or new runtime are required.
 
 ## Commands
 

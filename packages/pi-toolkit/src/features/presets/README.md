@@ -28,16 +28,6 @@ Commands:
 
 This package does not install tools. A preset can only enable tools already loaded in the current Pi process. Any name that is not registered is reported by `/preset` instead of failing silently.
 
-## Install
-
-Global (recommended for the engine):
-
-```bash
-pi install git:github.com/Patrick3131/pi-packages
-```
-
-After a machine restore, install the same local path again. Do not install this package project-locally unless you intentionally want only one repo to have `/preset`.
-
 ## Config
 
 Example global `~/.pi/agent/presets.json`:

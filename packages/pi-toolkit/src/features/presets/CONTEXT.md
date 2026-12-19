@@ -2,7 +2,7 @@
 owner: repo-maintainers
 last_verified: 2026-08-13
 applies_to: packages/pi-toolkit/**
-inherits_from: ../../../../CONTEXT.md
+inherits_from: ../../../CONTEXT.md
 canonical_for: pi-presets architecture
 ---
 
