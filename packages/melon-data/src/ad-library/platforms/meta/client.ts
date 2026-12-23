@@ -79,6 +79,15 @@ export interface AdLibraryResult {
   next_cursor?: string | null;
   complete?: boolean;
   dropped?: number;
+  unresolved_rows?: number;
+  observed_at?: string | null;
+  coverage?: {
+    complete: boolean;
+    unique_ads: number | null;
+    is_lower_bound: boolean;
+    reason: "results_exhausted" | "inventory_limit" | "collection_incomplete";
+    target_reached: boolean;
+  } | null;
   failed_pages: Array<{ page: number; error_code: string }>;
   truncation: Array<"ad_cap" | "page_cap" | "page_failure">;
   partial: boolean;
@@ -163,7 +172,8 @@ export function adLibraryRequest(
     throw new AdLibraryClientError("invalid_request");
   return body;
 }
-function parseResult(data: unknown, requestedCap: number): AdLibraryResult {
+function parseResult(data: unknown, request: ReturnType<typeof adLibraryRequest>): AdLibraryResult {
+  const requestedCap = request.max_ads;
   const fail = () => {
     throw new AdLibraryClientError("malformed");
   };
@@ -223,7 +233,31 @@ function parseResult(data: unknown, requestedCap: number): AdLibraryResult {
       !(Number.isSafeInteger(data.dropped) && data.dropped >= 0))
   )
     return fail();
-  return data as AdLibraryResult;
+  const result = data as AdLibraryResult;
+  const expected = request.page_id ?? (request.domain ? result.resolved_page?.page_id : undefined);
+  if (result.ads.length && (request.page_id || request.domain) &&
+      (typeof expected !== "string" || !/^\d{1,32}$/.test(expected) ||
+       result.ads.some((ad) => ad.page_id !== expected))) return fail();
+  if (result.observed_at != null && (typeof result.observed_at !== "string" ||
+      !Number.isFinite(Date.parse(result.observed_at)))) return fail();
+  const unresolved = result.unresolved_rows;
+  if (unresolved !== undefined && (!Number.isSafeInteger(unresolved) || unresolved < 0))
+    return fail();
+  const evidence = result.coverage;
+  if (evidence != null) {
+    const total = result.ads.length;
+    const complete = evidence.complete;
+    if (!record(evidence) || typeof complete !== "boolean" ||
+        typeof evidence.target_reached !== "boolean" ||
+        evidence.unique_ads !== (total || complete ? total : null) ||
+        evidence.is_lower_bound !== (total > 0 && !complete) ||
+        !["results_exhausted","inventory_limit","collection_incomplete"].includes(evidence.reason) ||
+        complete !== (evidence.reason === "results_exhausted") ||
+        (complete && (!result.complete || !evidence.target_reached || result.next_cursor ||
+          result.partial || result.truncated || result.failed_pages.length || unresolved || result.dropped)))
+      return fail();
+  }
+  return result;
 }
 export async function searchAdLibrary(
   params: AdLibraryParams,
@@ -231,7 +265,7 @@ export async function searchAdLibrary(
 ): Promise<AdLibraryResult> {
   if (options.signal?.aborted) throw new DOMException("Ad library cancelled.", "AbortError");
   const body = adLibraryRequest(params);
-  return parseResult(await postAdLibrary("/v1/ad-library/meta/search", body, options), body.max_ads);
+  return parseResult(await postAdLibrary("/v1/ad-library/meta/search", body, options), body);
 }
 export function adsForAdvertiser(
   params: Omit<AdLibraryParams, "keyword">,

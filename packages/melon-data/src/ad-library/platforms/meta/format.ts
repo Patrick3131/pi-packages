@@ -89,6 +89,11 @@ export function formatAdLibrary(
     summary,
     "Counts are returned samples, not total active-ad inventory.",
   ];
+  if (result.observed_at) lines.push(`Observed at ${result.observed_at}`);
+  if (result.coverage && !result.coverage.complete)
+    lines.push(result.coverage.is_lower_bound
+      ? "Coverage is incomplete. Treat the returned count as a lower bound."
+      : "Coverage is incomplete. Inventory count is unknown.");
   if (result.dropped)
     lines.push(
       `Dropped: ${result.dropped} ads from a split page (page cannot be rewound); resume continues after it.`,

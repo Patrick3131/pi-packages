@@ -20,6 +20,12 @@ console.log(result.ads.map(ad => ad.archive_id));
 console.log({ partial: result.partial, truncation: result.truncation });
 ```
 
+When present, `coverage.complete` confirms inventory exhaustion without
+reported gaps. Treat `coverage.is_lower_bound` as a sample and a null
+`unique_ads` as unknown. Use `observed_at` for freshness. For page and
+domain searches, mismatched advertiser rows produce a malformed response
+error. Leave enough time for the server deadline if recovery is needed.
+
 Crawl clients accept a Crawl4AI service configuration, a private working directory for evidence, and a cancellation signal. Service reachability, authentication and optional capabilities depend on your deployment. [Discovery configuration and clients](https://github.com/Patrick3131/pi-packages/tree/production/packages/pi-discovery) · [Crawler configuration and evidence](https://github.com/Patrick3131/pi-packages/tree/production/packages/pi-crawl4ai)
 
 Pi users can install the Pi toolkit to load tools such as `ad_library`, `crawl` and `crawl_read`. Toolkit 0.5.0 exposes the same clients as `@patrick3131/pi-packages/melon-data`. [Pi toolkit](https://github.com/Patrick3131/pi-packages)
