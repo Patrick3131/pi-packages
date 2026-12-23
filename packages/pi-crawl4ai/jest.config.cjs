@@ -5,7 +5,7 @@ module.exports = {
   roots: ['<rootDir>/src', '<rootDir>/../melon-data/test/crawl'],
   testMatch: ['**/*.test.ts'],
   moduleFileExtensions: ['ts', 'js', 'mjs', 'json'],
-  transformIgnorePatterns: ['/node_modules/(?!typebox/)'],
+  transformIgnorePatterns: ['/node_modules/(?!(?:typebox|parse5|entities)/)'],
   collectCoverageFrom: [
     'src/**/*.ts',
     '!src/**/*.d.ts',
@@ -13,7 +13,7 @@ module.exports = {
   ],
   coverageDirectory: '<rootDir>/coverage',
   transform: {
-    '^.+\\.mjs$': '<rootDir>/jest-esm-transform.cjs',
+    '^.+\\.m?js$': '<rootDir>/jest-esm-transform.cjs',
     '^.+\\.ts$': ['ts-jest', {
       tsconfig: require('path').join(__dirname, 'tsconfig.json'),
     }],
