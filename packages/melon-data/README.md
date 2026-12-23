@@ -20,6 +20,7 @@ console.log(result.ads.map(ad => ad.archive_id));
 console.log({ partial: result.partial, truncation: result.truncation });
 ```
 
+Active-only Meta reads reject responses with an explicitly inactive ad or a mismatched activity filter. Missing activity remains unknown.
 When present, `coverage.complete` confirms inventory exhaustion without
 reported gaps. Treat `coverage.is_lower_bound` as a sample and a null
 `unique_ads` as unknown. Use `observed_at` for freshness. For page and

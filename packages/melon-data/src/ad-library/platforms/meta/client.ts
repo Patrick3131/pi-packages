@@ -34,6 +34,7 @@ export interface AdCard extends AdImage, AdVideo {
   landing_domain?: string | null;
 }
 export interface AdLibraryAd {
+  active?: boolean | null;
   archive_id: string;
   page_id: string | null;
   page_name: string | null;
@@ -192,13 +193,15 @@ function parseResult(data: unknown, request: ReturnType<typeof adLibraryRequest>
     typeof data.id !== "string" ||
     typeof data.query !== "string" ||
     typeof data.country !== "string" ||
-    typeof data.active_only !== "boolean" ||
+    data.active_only !== request.active_only ||
     !Array.isArray(data.ads) ||
     data.ads.length > effectiveCap ||
     !data.ads.every(
       (a: unknown) =>
         record(a) &&
         typeof a.archive_id === "string" &&
+        (a.active == null || typeof a.active === "boolean") &&
+        !(request.active_only && a.active === false) &&
         (a.page_id === null || typeof a.page_id === "string") &&
         (a.page_name === null || typeof a.page_name === "string"),
     ) ||

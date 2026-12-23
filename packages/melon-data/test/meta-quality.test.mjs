@@ -18,6 +18,11 @@ for (const [name,client] of Object.entries({source,built})) {
       fetch:async()=>Response.json({...receipt,...fields})
     });
     assert.equal((await read({})).coverage.unique_ads,1);
+    const inactive = { ads:[{...row,active:false}] };
+    await assert.rejects(read(inactive),{code:"malformed"});
+    await assert.rejects(read({active_only:false}),{code:"malformed"});
+    const all = await read({...inactive,active_only:false},{page_id:"12",active_only:false});
+    assert.equal(all.ads[0].active,false);
     assert.equal((await read({coverage:null,observed_at:null})).ads.length,1);
     for(const bad of [{ads:[{...row,page_id:"123"}]}, {observed_at:"unknown"},
       {coverage:{...coverage,unique_ads:3}}, {next_cursor:"more"}, {unresolved_rows:1},
