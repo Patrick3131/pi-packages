@@ -440,9 +440,17 @@ test("Meta keyword and domain searches disclose an adjusted cap and check the re
     archive_id: String(i),
   }));
   let payload = { ...result, ads, max_ads_adjustment: adjustment };
+  let includeResolution = true;
   t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
-    assert.equal(JSON.parse(String(init.body)).max_ads, 5);
-    return new Response(JSON.stringify(payload));
+    const body = JSON.parse(String(init.body));
+    assert.equal(body.max_ads, 5);
+    return Response.json(body.domain ? {
+      ...payload, mode: "page", query: body.domain,
+      resolved_page: includeResolution ? {
+        page_id: "2", page_name: "Brand", votes: 4, total: 4,
+        pages_inspected: 1, sample_truncated: false, evidence: "landing_url",
+      } : null,
+    } : { ...payload, query: body.keyword });
   });
 
   const selectors = [{ keyword: "x" }, { domain: "brand.com" }];
@@ -460,6 +468,12 @@ test("Meta keyword and domain searches disclose an adjusted cap and check the re
     assert.equal(structured.ads.length, 10);
     assert.match(JSON.stringify(response.content), /Requested 5 ads.*minimum.*10/);
   }
+
+  includeResolution = false;
+  const missing = await definitions[0].execute("id", {
+    platform: "meta", domain: "brand.com", max_ads: 5,
+  });
+  assert.equal(missing.isError, true);
 
   const params = { platform:"meta",keyword: "x", max_ads: 5 };
   payload = { ...payload, ads: [...ads, { ...ads[0], archive_id: "extra" }] };
