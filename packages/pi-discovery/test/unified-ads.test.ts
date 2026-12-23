@@ -79,7 +79,7 @@ test("registered tool round-trips provider defaults, filters, and opaque cursors
         copy_unparsed: 0,
         retry_after_s: null,
       });
-    assert.ok(url.endsWith("/v1/ad-library/search"));
+    assert.ok(url.endsWith("/v1/ad-library/meta/search"));
     return Response.json({
       ...base,
       ...pagination,

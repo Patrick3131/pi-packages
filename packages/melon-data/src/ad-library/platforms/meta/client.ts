@@ -231,7 +231,7 @@ export async function searchAdLibrary(
 ): Promise<AdLibraryResult> {
   if (options.signal?.aborted) throw new DOMException("Ad library cancelled.", "AbortError");
   const body = adLibraryRequest(params);
-  return parseResult(await postAdLibrary("/v1/ad-library/search", body, options), body.max_ads);
+  return parseResult(await postAdLibrary("/v1/ad-library/meta/search", body, options), body.max_ads);
 }
 export function adsForAdvertiser(
   params: Omit<AdLibraryParams, "keyword">,

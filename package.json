@@ -1,6 +1,6 @@
 {
   "name": "@patrick3131/pi-packages",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "Monorepo for Pi extensions",
   "workspaces": [
     "packages/*"
